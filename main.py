@@ -5,7 +5,7 @@ class DentalApp:
     def __init__(self):
         self.root = Tk()
         self.root.title("Dental Clinic")
-        self.root.geometry("1000x700")
+        self.root.geometry("1280x720")
         
         # Container for all frames
         self.container = Frame(self.root)
@@ -80,7 +80,7 @@ class AppointmentsFrame(Frame):
         ttk.Label(self, text="Appointments", font=("Arial", 16)).pack(pady=20)
         table_frame = Frame(self)
         table_frame.pack(fill="both", expand=True, padx=20, pady=10)
-        columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Color", "Observations", "Centre", "Price", "Paid")
+        columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", height=15)
         
         # Define column headings and widths
@@ -90,7 +90,6 @@ class AppointmentsFrame(Frame):
         self.tree.heading("Dentist", text="Nume Doctor")
         self.tree.heading("Patient", text="Nume Pacient")
         self.tree.heading("Intervention", text="Tip Lucrare")
-        self.tree.heading("Color", text="Culoare")
         self.tree.heading("Observations", text="Observatii")
         self.tree.heading("Centre", text="Centru Frezaj")
         self.tree.heading("Price", text="Pret")
@@ -105,7 +104,6 @@ class AppointmentsFrame(Frame):
         self.tree.column("Dentist", width=120)
         self.tree.column("Patient", width=120)
         self.tree.column("Intervention", width=150)
-        self.tree.column("Color", width=150)
         self.tree.column("Observations", width=150)
         self.tree.column("Price", width=80)
         self.tree.column("Centre", width=100)
