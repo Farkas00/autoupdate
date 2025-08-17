@@ -32,30 +32,9 @@ class LoginFrame(Frame):
         Frame.__init__(self, parent)
         self.controller = controller
         
-        # Configure the LoginFrame to expand
-        self.grid_rowconfigure(0, weight=1)
-        self.grid_columnconfigure(0, weight=1)
-        
-        # Create main container frame for centering
-        main_frame = Frame(self)
-        main_frame.grid(row=0, column=0)
-        
-        # Title
-        ttk.Label(main_frame, text="Login Screen", font=("Arial", 16)).pack(pady=20)
-        
-        # Username field
-        ttk.Label(main_frame, text="Username:").pack(pady=5)
-        self.username_entry = ttk.Entry(main_frame, width=30)
-        self.username_entry.pack(pady=5)
-        
-        # Password field
-        ttk.Label(main_frame, text="Password:").pack(pady=5)
-        self.password_entry = ttk.Entry(main_frame, width=30, show="*")
-        self.password_entry.pack(pady=5)
-        
-        # Login button
-        ttk.Button(main_frame, text="Login",
-                  command=lambda: controller.show_frame("DashboardFrame")).pack(pady=20)
+        ttk.Label(self, text="Login Screen", font=("Arial", 16)).pack(pady=20)
+        ttk.Button(self, text="Login", 
+                  command=lambda: controller.show_frame("DashboardFrame")).pack()
 
 class DashboardFrame(Frame):
     def __init__(self, parent, controller):
