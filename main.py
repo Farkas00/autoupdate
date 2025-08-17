@@ -78,6 +78,47 @@ class AppointmentsFrame(Frame):
         self.controller = controller
         
         ttk.Label(self, text="Appointments", font=("Arial", 16)).pack(pady=20)
+        table_frame = Frame(self)
+        table_frame.pack(fill="both", expand=True, padx=20, pady=10)
+        columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Color", "Observations", "Centre", "Price", "Paid")
+        self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", height=15)
+        
+        # Define column headings and widths
+        self.tree.heading("ID", text="ID")
+        self.tree.heading("Date", text="Data")
+        self.tree.heading("Time", text="Ora")
+        self.tree.heading("Dentist", text="Nume Doctor")
+        self.tree.heading("Patient", text="Nume Pacient")
+        self.tree.heading("Intervention", text="Tip Lucrare")
+        self.tree.heading("Color", text="Culoare")
+        self.tree.heading("Observations", text="Observatii")
+        self.tree.heading("Centre", text="Centru Frezaj")
+        self.tree.heading("Price", text="Pret")
+        self.tree.heading("Paid", text="Achitat")
+
+
+        
+        # Set column widths
+        self.tree.column("ID", width=50)
+        self.tree.column("Date", width=100)
+        self.tree.column("Time", width=80)
+        self.tree.column("Dentist", width=120)
+        self.tree.column("Patient", width=120)
+        self.tree.column("Intervention", width=150)
+        self.tree.column("Color", width=150)
+        self.tree.column("Observations", width=150)
+        self.tree.column("Price", width=80)
+        self.tree.column("Centre", width=100)
+        self.tree.column("Paid", width=50)
+
+        scrollbar = ttk.Scrollbar(table_frame, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scrollbar.set)
+        
+        # Pack table and scrollbar
+        self.tree.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+
         ttk.Button(self, text="Back to Dashboard", 
                   command=lambda: controller.show_frame("DashboardFrame")).pack()
 
