@@ -1,5 +1,6 @@
 from tkinter import *
 from tkinter import ttk
+from tkinter import Frame
 import sqlite3
 from datetime import datetime, timedelta
 

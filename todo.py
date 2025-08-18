@@ -7,3 +7,8 @@
 #TODO redesign appointments page cu cartonase                Alex
 #TODO redesign dashboard                                     Alex
 #TODO fix reports and analytics                              Alex
+
+
+#TODO cand dai new appointment sa fie si culoare 
+#TODO si dentistii normali care nu acces la dashboard sa poata adauga new appointments 
+#TODO dentistii normali sa fie redirectionati direct la tabel 
