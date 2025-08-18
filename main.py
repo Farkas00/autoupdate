@@ -1,5 +1,6 @@
 from tkinter import *
 from tkinter import ttk
+import sqlite3
 
 class DentalApp:
     def __init__(self):
@@ -19,7 +20,7 @@ class DentalApp:
         self.frames = {}
         
         # Create all frames
-        for FrameClass in (LoginFrame, DashboardFrame, AppointmentsFrame):
+        for FrameClass in (LoginFrame, DashboardFrame, AppointmentsFrame, AddAppointmentFrame):
             frame = FrameClass(self.container, self)
             self.frames[FrameClass.__name__] = frame
             frame.grid(row=0, column=0, sticky="nsew")
@@ -59,7 +60,49 @@ class LoginFrame(Frame):
         
         # Login button
         ttk.Button(main_frame, text="Login",
-                  command=lambda: controller.show_frame("DashboardFrame")).pack(pady=20)
+                  command=self.verify_login).pack(pady=20)
+
+        self.error_label = ttk.Label(main_frame, text="", foreground="red")
+        self.error_label.pack(pady=5)
+
+    def verify_login(self):
+
+        username = self.username_entry.get()
+        password = self.password_entry.get()
+        
+        if not username or not password:
+            self.error_label.config(text="Please enter both username and password")
+            return
+        
+        try:
+            conn = sqlite3.connect('dental_clinic.db')
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                SELECT user_id, username, role FROM users 
+                WHERE username = ? AND password_hash = ?
+            """, (username, password)) 
+            
+            user = cursor.fetchone()
+            
+            if user is not None:
+                user_id, username, role = user
+                self.controller.current_user = {'id': user_id, 'username': username, 'role': role}
+                self.controller.show_frame("DashboardFrame")
+                self.clear_fields()
+            else:
+                self.error_label.config(text="Invalid username or password")
+                
+            conn.close()
+                
+        except sqlite3.Error as e:
+            self.error_label.config(text="Database error occurred")
+            print(f"Database error: {e}")
+    
+    def clear_fields(self):
+        self.username_entry.delete(0, END)
+        self.password_entry.delete(0, END)
+        self.error_label.config(text="")
 
 class DashboardFrame(Frame):
     def __init__(self, parent, controller):
@@ -116,9 +159,46 @@ class AppointmentsFrame(Frame):
         self.tree.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
 
+        ttk.Button(self, text="Add an Appointment",
+                command=lambda: controller.show_frame("AddAppointmentFrame")).pack()
 
         ttk.Button(self, text="Back to Dashboard", 
                   command=lambda: controller.show_frame("DashboardFrame")).pack()
+
+class AddAppointmentFrame(Frame):
+    def __init__(self, parent, controller):
+        Frame.__init__(self, parent)
+        self.controller = controller
+        
+        # Configure the LoginFrame to expand
+        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+        
+        # Create main container frame for centering
+        main_frame = Frame(self)
+        main_frame.grid(row=0, column=0)
+        
+        # Title
+        ttk.Label(main_frame, text="Add Appointment Screen", font=("Arial", 16)).pack(pady=20)
+
+        ttk.Label(main_frame, text="Dentist:").pack(pady=5)
+        self.username_entry = ttk.Entry(main_frame, width=30)
+        self.username_entry.pack(pady=5)
+
+        ttk.Label(main_frame, text="Pacient:").pack(pady=5)
+        self.password_entry = ttk.Entry(main_frame, width=30)
+        self.password_entry.pack(pady=5)
+
+        ttk.Label(main_frame, text="Date:").pack(pady=5)
+        self.password_entry = ttk.Entry(main_frame, width=30)
+        self.password_entry.pack(pady=5)
+
+        ttk.Label(main_frame, text="Time:").pack(pady=5)
+        self.password_entry = ttk.Entry(main_frame, width=30)
+        self.password_entry.pack(pady=5)
+     
+        ttk.Button(main_frame, text="Back",
+                  command=lambda: controller.show_frame("AppointmentsFrame")).pack(pady=20)
 
 if __name__ == "__main__":
     app = DentalApp()
