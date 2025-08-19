@@ -37,7 +37,6 @@ class SettingsFrame(Frame):
         self.message_label.pack(pady=10)
         
         # Initialize
-        self.update_color_preview()
         self.load_procedures()
     
     def _create_header(self, parent):
@@ -81,24 +80,48 @@ class SettingsFrame(Frame):
         # Procedure name input
         Label(input_frame, text="Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
         self.procedure_entry = ttk.Entry(input_frame, width=25, font=FONTS['SMALL'])
-        self.procedure_entry.pack(side="left", padx=(0, 10))
+        self.procedure_entry.pack(side="left", padx=(0, 20))
         
-        # Color selection
+        # Color selection with visual swatches
         Label(input_frame, text="Color:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
-        self.color_var = StringVar(value=PROCEDURE_COLORS[0])
-        self.color_combo = ttk.Combobox(input_frame, textvariable=self.color_var, width=15, state="readonly")
-        self.color_combo['values'] = PROCEDURE_COLORS
-        self.color_combo.pack(side="left", padx=(0, 10))
-        self.color_combo.bind('<<ComboboxSelected>>', self.update_color_preview)
         
-        # Color preview
-        self.color_preview = Frame(input_frame, width=30, height=20, relief="solid", bd=1)
-        self.color_preview.pack(side="left", padx=(0, 10))
-        self.color_preview.pack_propagate(False)
+        # Create color picker frame
+        color_picker_frame = Frame(input_frame, bg=COLORS['WHITE'])
+        color_picker_frame.pack(side="left", padx=(0, 20))
+        
+        self.selected_color = StringVar(value=PROCEDURE_COLORS[0])
+        self.color_buttons = {}
+        
+        # Create clickable color swatches in a grid
+        for i, color in enumerate(PROCEDURE_COLORS):
+            row = i // 5  # 5 colors per row
+            col = i % 5
+            
+            color_btn = Frame(color_picker_frame, bg=color, width=25, height=25, 
+                            relief="raised", bd=2, cursor="hand2")
+            color_btn.grid(row=row, column=col, padx=2, pady=2)
+            color_btn.pack_propagate(False)
+            
+            # Bind click event
+            color_btn.bind("<Button-1>", lambda e, c=color: self.select_color(c))
+            self.color_buttons[color] = color_btn
+        
+        # Selected color display
+        selected_frame = Frame(input_frame, bg=COLORS['WHITE'])
+        selected_frame.pack(side="left", padx=(0, 20))
+        
+        Label(selected_frame, text="Selected:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack()
+        self.selected_color_display = Frame(selected_frame, width=40, height=30, 
+                                          relief="solid", bd=2)
+        self.selected_color_display.pack()
+        self.selected_color_display.pack_propagate(False)
         
         # Add button
         ttk.Button(input_frame, text="➕ Add Procedure", 
                   command=self.add_procedure).pack(side="left", padx=10)
+        
+        # Initialize selection
+        self.select_color(PROCEDURE_COLORS[0])
     
     def _create_procedures_list(self, parent):
         """Create current procedures list"""
@@ -131,15 +154,24 @@ class SettingsFrame(Frame):
         ttk.Button(list_frame, text="🗑️ Delete Selected Procedure", 
                   command=self.delete_procedure).pack(pady=10)
     
-    def update_color_preview(self, event=None):
-        """Update color preview when color is selected"""
-        color = self.color_var.get()
-        self.color_preview.config(bg=color)
+    def select_color(self, color):
+        """Handle color selection"""
+        # Reset all color buttons to normal state
+        for btn_color, btn in self.color_buttons.items():
+            btn.config(relief="raised", bd=2)
+        
+        # Highlight selected color button
+        if color in self.color_buttons:
+            self.color_buttons[color].config(relief="sunken", bd=3)
+        
+        # Update selected color
+        self.selected_color.set(color)
+        self.selected_color_display.config(bg=color)
     
     def add_procedure(self):
         """Add new medical procedure"""
         procedure_name = self.procedure_entry.get().strip()
-        color = self.color_var.get()
+        color = self.selected_color.get()
         
         if not procedure_name:
             self.message_label.config(text="❌ Please enter a procedure name", fg=COLORS['DANGER'])
@@ -147,8 +179,7 @@ class SettingsFrame(Frame):
         
         if MedicalProcedure.create(procedure_name, color):
             self.procedure_entry.delete(0, END)
-            self.color_var.set(PROCEDURE_COLORS[0])
-            self.update_color_preview()
+            self.select_color(PROCEDURE_COLORS[0])  # Reset to first color
             self.message_label.config(text="✅ Procedure added successfully!", fg=COLORS['SUCCESS'])
             self.load_procedures()
         else:
