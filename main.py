@@ -5,6 +5,10 @@ from tkinter import Frame, messagebox
 import sqlite3
 from datetime import datetime, timedelta
 import calendar
+import bcrypt
+
+def check_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
 class DentalApp:
     def __init__(self):
@@ -192,6 +196,8 @@ class LoginFrame(Frame):
         self.username_entry.bind('<Return>', lambda e: self.verify_login())
         self.password_entry.bind('<Return>', lambda e: self.verify_login())
 
+
+
     def verify_login(self):
         username = self.username_entry.get()
         password = self.password_entry.get()
@@ -205,24 +211,31 @@ class LoginFrame(Frame):
             cursor = conn.cursor()
 
             cursor.execute("""
-                SELECT user_id, username, role FROM users 
-                WHERE username = ? AND password_hash = ?
-            """, (username, password)) 
+                SELECT user_id, username, password_hash, role FROM users 
+                WHERE username = ?
+            """, (username,))
             
             user = cursor.fetchone()
             
             if user is not None:
-                user_id, username, role = user
-                self.controller.current_user = {'id': user_id, 'username': username, 'role': role}
-                
-                # Route based on role
-                if role == 'admin':
-                    self.controller.show_frame("DashboardFrame")
+                user_id, db_username, stored_hash, role = user
+                if check_password(password, stored_hash):
+                    self.controller.current_user = {
+                        'id': user_id, 
+                        'username': db_username, 
+                        'role': role
+                    }
+                    
+                    # Route based on role
+                    if role == 'admin':
+                        self.controller.show_frame("DashboardFrame")
+                    else:
+                        self.controller.appointment_filter = db_username
+                        self.controller.show_frame("AppointmentsFrame")
+                    
+                    self.clear_fields()
                 else:
-                    self.controller.appointment_filter = username
-                    self.controller.show_frame("AppointmentsFrame")
-                
-                self.clear_fields()
+                    self.error_label.config(text="Invalid username or password")
             else:
                 self.error_label.config(text="Invalid username or password")
                 
@@ -231,6 +244,7 @@ class LoginFrame(Frame):
         except sqlite3.Error as e:
             self.error_label.config(text="Database error occurred")
             print(f"Database error: {e}")
+
     
     def clear_fields(self):
         self.username_entry.delete(0, END)
