@@ -10,6 +10,7 @@ import bcrypt
 def check_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
+
 class DentalApp:
     def __init__(self):
         self.root = Tk()
@@ -254,6 +255,8 @@ class LoginFrame(Frame):
     def clear_messages(self):
         self.error_label.config(text="")
 
+# Complete DashboardFrame class with macOS fix
+# Complete DashboardFrame class with macOS fix
 class DashboardFrame(Frame):
     def __init__(self, parent, controller):
         Frame.__init__(self, parent, bg="#ecf0f1")
@@ -287,7 +290,7 @@ class DashboardFrame(Frame):
         actions_frame = Frame(dashboard_container, bg="#ecf0f1")
         actions_frame.pack()
         
-        # Create action cards with dentist appointment access
+        # Create action cards - FIXED VERSION
         cards = [
             ("👨‍⚕️ Dentist1 Appointments", self.view_dentist1_appointments, "#3498db"),
             ("👩‍⚕️ Dentist2 Appointments", self.view_dentist2_appointments, "#2ecc71"),
@@ -298,18 +301,38 @@ class DashboardFrame(Frame):
             ("🚪 Logout", lambda: controller.show_frame("LoginFrame"), "#e74c3c")
         ]
         
-        # Arrange cards in a grid
+        # Arrange cards in a grid - FIXED for macOS using Labels
         for i, (text, command, color) in enumerate(cards):
             row = i // 3
             col = i % 3
             
-            card = Frame(actions_frame, bg=color, padx=20, pady=15)
-            card.grid(row=row, column=col, padx=15, pady=15, sticky="ew")
+            # Use Label instead of Button for better color support on macOS
+            card_label = Label(actions_frame, text=text, font=("Segoe UI", 12, "bold"),
+                              bg=color, fg="white", cursor="hand2",
+                              relief="flat", padx=20, pady=15)
+            card_label.grid(row=row, column=col, padx=15, pady=15, sticky="ew")
             
-            btn = Button(card, text=text, font=("Segoe UI", 12, "bold"),
-                        bg=color, fg="white", bd=0, cursor="hand2",
-                        command=command, relief="flat")
-            btn.pack()
+            # Bind click event to the label
+            card_label.bind("<Button-1>", lambda event, cmd=command: cmd())
+            
+            # Add hover effects for better UX
+            def on_enter(event, label=card_label, original_color=color):
+                # Slightly darker shade for hover
+                hover_colors = {
+                    "#3498db": "#2980b9",
+                    "#2ecc71": "#27ae60", 
+                    "#9b59b6": "#8e44ad",
+                    "#27ae60": "#229954",
+                    "#f39c12": "#e67e22",
+                    "#e74c3c": "#c0392b"
+                }
+                label.config(bg=hover_colors.get(original_color, original_color))
+            
+            def on_leave(event, label=card_label, original_color=color):
+                label.config(bg=original_color)
+            
+            card_label.bind("<Enter>", on_enter)
+            card_label.bind("<Leave>", on_leave)
         
         # Configure grid weights for equal column widths
         for i in range(3):
