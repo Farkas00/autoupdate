@@ -95,7 +95,7 @@ class ReportsFrame(Frame):
         doctor_frame.pack(pady=(0, 15))
         
         Label(doctor_frame, text="Select Doctor:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
-        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Doctors", "Dentist1", "Dentist2", "admin"], 
+        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Doctors", "dentist1", "dentist2", "admin"], 
                                         state="readonly", width=15)
         self.doctor_combo.set("All Doctors")
         self.doctor_combo.pack(side="left", padx=5)
@@ -120,7 +120,7 @@ class ReportsFrame(Frame):
             cursor = conn.cursor()
             
             selected_doctor = self.doctor_combo.get()
-            current_month = datetime.now().strftime('%Y-%m')
+            current_month = datetime.now().strftime('%m.%Y')
             
             if selected_doctor == "All Doctors":
                 cursor.execute("""
@@ -131,7 +131,7 @@ class ReportsFrame(Frame):
                         SUM(CASE WHEN paid = 'No' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as outstanding
                     FROM appointments 
                     WHERE date LIKE ?
-                """, (f"{current_month}%",))
+                """, (f"%{current_month}",))
             else:
                 cursor.execute("""
                     SELECT 
@@ -141,7 +141,7 @@ class ReportsFrame(Frame):
                         SUM(CASE WHEN paid = 'No' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as outstanding
                     FROM appointments 
                     WHERE date LIKE ? AND dentist LIKE ?
-                """, (f"{current_month}%", f"%{selected_doctor}%"))
+                """, (f"%{current_month}", f"%{selected_doctor}%"))
             
             result = cursor.fetchone()
             total_appointments, total_revenue, paid_revenue, outstanding = result

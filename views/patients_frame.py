@@ -63,8 +63,6 @@ class ManagePatientsFrame(Frame):
         ttk.Button(search_frame, text="📅 View Appointments", 
                   command=self.view_patient_appointments).pack(side="left", padx=10)
         
-        ttk.Button(search_frame, text="ℹ️ More Info", 
-                  command=self.show_patient_info).pack(side="left", padx=5)
         
         # Sort options
         Label(search_frame, text="Sort by:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
