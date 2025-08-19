@@ -1,14 +1,5 @@
-#TODO New appointment add scroll                             Vladone
-#TODO monthly revenue from dashboard                         Vladone
-#TODO users passwords encrypted                              Vladone
-#TODO delete appointments from tables                        Farkas
-#TODO sorting appointments by date or other sorting methods  Farkas
-#TODO sterge chestia verde dupa ce te intorci pe ecran       Farkas
-#TODO redesign appointments page cu cartonase                Alex
-#TODO redesign dashboard                                     Alex
-#TODO fix reports and analytics                              Alex
+#TODO remove more info     Vladone
+#TODO reports and analytics monthly revenue fix     Alex
+#TODO conturi: admin admin, dentist1 dentist1, dentist2 dentist2       Vladone
+#TODO colour the colours / instead of code color names in settings add medical procedure Alex
 
-
-#TODO cand dai new appointment sa fie si culoare 
-#TODO si dentistii normali care nu acces la dashboard sa poata adauga new appointments 
-#TODO dentistii normali sa fie redirectionati direct la tabel 
