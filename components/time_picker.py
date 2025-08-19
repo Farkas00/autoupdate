@@ -1,8 +1,4 @@
-"""
-Time picker dialog component for the Dental Clinic Management System
-"""
-
-from tkinter import Toplevel, Frame, Label, StringVar
+from tkinter import Toplevel, Frame, Label, Button, StringVar
 from tkinter import ttk
 
 
@@ -11,44 +7,91 @@ class TimePickerDialog:
         self.result = None
         self.dialog = Toplevel(parent)
         self.dialog.title("Select Time")
-        self.dialog.geometry("200x300")
+        
+        # DON'T set geometry - let tkinter calculate the size!
         self.dialog.resizable(False, False)
         self.dialog.grab_set()
         self.dialog.transient(parent)
         
-        self._setup_ui()
-    
-    def _setup_ui(self):
-        """Setup the user interface"""
-        # Title
-        Label(self.dialog, text="Select Time:", font=("Arial", 12, "bold")).pack(pady=10)
+        # Main container
+        main_frame = Frame(self.dialog, padx=30, pady=30)
+        main_frame.pack()
         
-        # Time selection frame
-        time_frame = Frame(self.dialog)
-        time_frame.pack(pady=20)
+        # Title
+        Label(main_frame, text="🕐 Select Appointment Time", 
+              font=("Arial", 14, "bold"), fg="#3498db").pack(pady=(0, 20))
+        
+        # Time selection container
+        time_frame = Frame(main_frame)
+        time_frame.pack(pady=(0, 20))
         
         # Hour selection
-        Label(time_frame, text="Hour:").grid(row=0, column=0, padx=5)
+        Label(time_frame, text="Hour:", font=("Arial", 11, "bold")).grid(row=0, column=0, padx=10, pady=5, sticky="e")
         self.hour_var = StringVar()
-        hour_combo = ttk.Combobox(time_frame, textvariable=self.hour_var, width=5, state="readonly")
-        hour_combo['values'] = [f"{i:02d}" for i in range(8, 19)]  # 8 AM to 6 PM
+        hour_combo = ttk.Combobox(time_frame, textvariable=self.hour_var, width=10, 
+                                 state="readonly", font=("Arial", 11))
+        hour_combo['values'] = [f"{i:02d}" for i in range(8, 19)]
         hour_combo.set("09")
-        hour_combo.grid(row=0, column=1, padx=5)
+        hour_combo.grid(row=0, column=1, padx=10, pady=5)
         
         # Minute selection
-        Label(time_frame, text="Minute:").grid(row=1, column=0, padx=5, pady=10)
+        Label(time_frame, text="Minute:", font=("Arial", 11, "bold")).grid(row=1, column=0, padx=10, pady=5, sticky="e")
         self.minute_var = StringVar()
-        minute_combo = ttk.Combobox(time_frame, textvariable=self.minute_var, width=5, state="readonly")
+        minute_combo = ttk.Combobox(time_frame, textvariable=self.minute_var, width=10, 
+                                   state="readonly", font=("Arial", 11))
         minute_combo['values'] = ["00", "15", "30", "45"]
         minute_combo.set("00")
-        minute_combo.grid(row=1, column=1, padx=5, pady=10)
+        minute_combo.grid(row=1, column=1, padx=10, pady=5)
         
-        # Action buttons
-        btn_frame = Frame(self.dialog)
-        btn_frame.pack(pady=20)
+        # Preview
+        preview_frame = Frame(main_frame)
+        preview_frame.pack(pady=(0, 20))
         
-        ttk.Button(btn_frame, text="OK", command=self.ok_clicked).pack(side="left", padx=5)
-        ttk.Button(btn_frame, text="Cancel", command=self.cancel_clicked).pack(side="left", padx=5)
+        Label(preview_frame, text="Selected Time:", font=("Arial", 10)).pack()
+        self.time_preview = Label(preview_frame, text="09:00", font=("Arial", 16, "bold"), 
+                                 fg="#3498db")
+        self.time_preview.pack()
+        
+        # Update preview when selection changes
+        hour_combo.bind('<<ComboboxSelected>>', self.update_preview)
+        minute_combo.bind('<<ComboboxSelected>>', self.update_preview)
+        
+        # Buttons
+        btn_frame = Frame(main_frame)
+        btn_frame.pack(pady=(10, 0))
+        
+        Button(btn_frame, text="✓ OK", command=self.ok_clicked, width=12,
+               font=("Arial", 10), bg="#27ae60", fg="white").pack(side="left", padx=5)
+        Button(btn_frame, text="✗ Cancel", command=self.cancel_clicked, width=12,
+               font=("Arial", 10), bg="#e74c3c", fg="white").pack(side="left", padx=5)
+        
+        # Center after all widgets are created
+        self.dialog.update_idletasks()  # Calculate the required size
+        self.center_dialog(parent)
+    
+    def center_dialog(self, parent):
+        """Center the dialog on parent"""
+        # Get the required size after all widgets are packed
+        req_width = self.dialog.winfo_reqwidth()
+        req_height = self.dialog.winfo_reqheight()
+        
+        # Get parent position and size
+        parent_x = parent.winfo_rootx()
+        parent_y = parent.winfo_rooty()
+        parent_width = parent.winfo_width()
+        parent_height = parent.winfo_height()
+        
+        # Calculate center position
+        x = parent_x + (parent_width // 2) - (req_width // 2)
+        y = parent_y + (parent_height // 2) - (req_height // 2)
+        
+        # Set the calculated size and position
+        self.dialog.geometry(f"{req_width}x{req_height}+{x}+{y}")
+    
+    def update_preview(self, event=None):
+        """Update the time preview"""
+        time_str = f"{self.hour_var.get()}:{self.minute_var.get()}"
+        self.time_preview.config(text=time_str)
     
     def ok_clicked(self):
         """Handle OK button click"""

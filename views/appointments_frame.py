@@ -2,7 +2,7 @@
 Appointments frame for the Dental Clinic Management System
 """
 
-from tkinter import Frame, Label, Menu, messagebox
+from tkinter import Frame, Label, Menu, messagebox, Toplevel, Text
 from tkinter import ttk
 from models.appointment import Appointment
 from models.procedure import MedicalProcedure
@@ -91,7 +91,7 @@ class AppointmentsFrame(Frame):
         # Treeview with custom styling
         style = ttk.Style()
         style.configure("Modern.Treeview", background=COLORS['WHITE'], foreground=COLORS['DARK'], 
-                       fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'])
+                       fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'], rowheight=25)
         style.configure("Modern.Treeview.Heading", font=FONTS['BODY'])
         
         columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid")
@@ -106,7 +106,7 @@ class AppointmentsFrame(Frame):
             "Dentist": ("Dentist", 120),
             "Patient": ("Patient", 120),
             "Intervention": ("Procedure", 150),
-            "Observations": ("Notes", 150),
+            "Observations": ("Notes", 250),  # Increased from 150 to 250
             "Centre": ("Centre", 100),
             "Price": ("Price", 80),
             "Paid": ("Paid", 60)
@@ -132,11 +132,133 @@ class AppointmentsFrame(Frame):
         # Context menu for appointments
         self.tree.bind("<Button-3>", self.show_context_menu)
         self.tree.bind("<Double-1>", self.edit_appointment)
+        self.tree.bind("<<TreeviewSelect>>", self.on_item_select)  # Add selection event
+        self.tree.bind("<Button-1>", self.on_tree_click)  # Add click event
         
         self.context_menu = Menu(self.tree, tearoff=0)
         self.context_menu.add_command(label="Edit", command=self.edit_appointment)
         self.context_menu.add_command(label="Delete", command=self.delete_appointment)
+        self.context_menu.add_command(label="View Full Notes", command=self.show_full_notes)
+        
+        # Detail window reference
+        self.detail_window = None
     
+    def on_item_select(self, event):
+        """Handle item selection to show detail view for long notes"""
+        selection = self.tree.selection()
+        
+        if selection:
+            item = selection[0]
+            values = self.tree.item(item, 'values')
+            
+            if len(values) > 6:  # Check if observations column exists
+                observations = values[6]  # Notes/Observations column
+                
+                if observations and len(observations) > 30:  # If text is long enough
+                    self.show_detail_view(values)
+    
+    def on_tree_click(self, event):
+        """Handle clicks to manage detail view"""
+        region = self.tree.identify_region(event.x, event.y)
+        if region not in ("cell", "item"):
+            # Clicked in empty space, close detail view
+            self.close_detail_view()
+    
+    def show_detail_view(self, values):
+        """Show detailed view of the selected appointment"""
+        # Close existing detail window
+        self.close_detail_view()
+        
+        # Create detail window
+        self.detail_window = Toplevel(self)
+        self.detail_window.title("Appointment Details")
+        self.detail_window.geometry("500x400")
+        self.detail_window.configure(bg=COLORS['WHITE'])
+        
+        # Make it stay on top but not modal
+        self.detail_window.attributes('-topmost', True)
+        
+        # Header
+        header_frame = Frame(self.detail_window, bg=COLORS['PRIMARY'], height=50)
+        header_frame.pack(fill="x")
+        header_frame.pack_propagate(False)
+        
+        Label(header_frame, text="📋 Appointment Details", 
+              font=FONTS['HEADING'], bg=COLORS['PRIMARY'], fg=COLORS['WHITE']).pack(expand=True)
+        
+        # Content frame
+        content_frame = Frame(self.detail_window, bg=COLORS['WHITE'], padx=20, pady=20)
+        content_frame.pack(fill="both", expand=True)
+        
+        # Display appointment information
+        fields = [
+            ("ID:", values[0]),
+            ("Date:", values[1]),
+            ("Time:", values[2]),
+            ("Dentist:", values[3]),
+            ("Patient:", values[4]),
+            ("Procedure:", values[5]),
+            ("Centre:", values[7] if len(values) > 7 else ""),
+            ("Price:", values[8] if len(values) > 8 else ""),
+            ("Paid:", values[9] if len(values) > 9 else "")
+        ]
+        
+        for i, (label, value) in enumerate(fields):
+            field_frame = Frame(content_frame, bg=COLORS['WHITE'])
+            field_frame.pack(fill="x", pady=5)
+            
+            Label(field_frame, text=label, font=FONTS['BODY'], 
+                  bg=COLORS['WHITE'], width=12, anchor="w").pack(side="left")
+            Label(field_frame, text=value, font=FONTS['SMALL'], 
+                  bg=COLORS['WHITE'], anchor="w").pack(side="left", fill="x", expand=True)
+        
+        # Notes section with text widget for full display
+        notes_frame = Frame(content_frame, bg=COLORS['WHITE'])
+        notes_frame.pack(fill="both", expand=True, pady=(10, 0))
+        
+        Label(notes_frame, text="Notes:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE'], anchor="w").pack(anchor="w")
+        
+        # Text widget for notes with scrollbar
+        text_frame = Frame(notes_frame, bg=COLORS['WHITE'])
+        text_frame.pack(fill="both", expand=True, pady=(5, 0))
+        
+        notes_text = Text(text_frame, font=FONTS['SMALL'], wrap="word", 
+                         height=8, bg=COLORS['LIGHT'], relief="solid", bd=1)
+        scrollbar = ttk.Scrollbar(text_frame, orient="vertical", command=notes_text.yview)
+        notes_text.configure(yscrollcommand=scrollbar.set)
+        
+        notes_text.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Insert notes text
+        notes_text.insert("1.0", values[6] if len(values) > 6 else "")
+        notes_text.config(state="disabled")  # Make read-only
+        
+        # Close button
+        close_frame = Frame(self.detail_window, bg=COLORS['WHITE'])
+        close_frame.pack(fill="x", padx=20, pady=10)
+        
+        ttk.Button(close_frame, text="Close", 
+                  command=self.close_detail_view).pack(side="right")
+        
+        # Position window next to the main window
+        self.detail_window.geometry(f"500x400+{self.winfo_rootx() + 50}+{self.winfo_rooty() + 50}")
+    
+    def close_detail_view(self):
+        """Close the detail view window"""
+        if self.detail_window:
+            self.detail_window.destroy()
+            self.detail_window = None
+    
+    def show_full_notes(self):
+        """Show full notes from context menu"""
+        selection = self.tree.selection()
+        if selection:
+            item = selection[0]
+            values = self.tree.item(item, 'values')
+            self.show_detail_view(values)
+
     def go_back(self):
         """Navigate back based on user role and context"""
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
@@ -284,3 +406,8 @@ class AppointmentsFrame(Frame):
                 self.back_button.config(text="🏠 Back to Dashboard")
             else:
                 self.back_button.config(text="🚪 Logout")
+    
+    def destroy(self):
+        """Clean up when frame is destroyed"""
+        self.close_detail_view()
+        super().destroy()
