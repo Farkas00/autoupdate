@@ -14,6 +14,9 @@ class AppointmentsFrame(Frame):
         Frame.__init__(self, parent, bg=COLORS['LIGHT'])
         self.controller = controller
         
+        # Store original appointments for filtering
+        self.all_appointments = []
+        
         self._setup_ui()
     
     def _setup_ui(self):
@@ -70,10 +73,10 @@ class AppointmentsFrame(Frame):
         search_frame = Frame(parent, bg=COLORS['LIGHT'])
         search_frame.pack(fill="x", pady=(0, 10))
         
-        Label(search_frame, text="🔍 Search:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
+        Label(search_frame, text="🔍 Search Patient:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
         self.search_entry = ttk.Entry(search_frame, width=30)
         self.search_entry.pack(side="left", padx=5)
-        self.search_entry.bind('<KeyRelease>', self.filter_appointments)
+        self.search_entry.bind('<KeyRelease>', self.on_search_change)
         
         # Sort options
         Label(search_frame, text="Sort by:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
@@ -142,6 +145,127 @@ class AppointmentsFrame(Frame):
         
         # Detail window reference
         self.detail_window = None
+
+    def load_appointments(self):
+        """Load appointments from database based on current filter"""
+        # Clear existing data
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        # Get filter from controller
+        filter_type = getattr(self.controller, 'appointment_filter', 'all')
+        
+        # Get appointments from database
+        self.all_appointments = Appointment.get_all(filter_type)
+        
+        # Display appointments
+        self._display_appointments(self.all_appointments)
+        
+        # Update title based on filter
+        self._update_title(filter_type)
+
+    def _display_appointments(self, appointments):
+        """Display appointments in the treeview"""
+        # Clear existing data
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        # Insert data into treeview with color coding
+        for appointment in appointments:
+            # Get procedure color
+            color = MedicalProcedure.get_color(appointment[5])
+            
+            item_id = self.tree.insert("", "end", values=appointment)
+            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
+            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
+
+    def on_search_change(self, event=None):
+        """Handle real-time search as user types"""
+        # Add a small delay to avoid searching on every keystroke
+        if hasattr(self, '_search_timer'):
+            self.after_cancel(self._search_timer)
+        self._search_timer = self.after(300, self.search_appointments)  # 300ms delay
+
+    def search_appointments(self):
+        """Search through appointments based on patient name only"""
+        search_term = self.search_entry.get().strip().lower()
+        
+        if not search_term:
+            # If search is empty, show all appointments
+            self._display_appointments(self.all_appointments)
+            return
+        
+        # Filter appointments based on patient name only
+        filtered_appointments = []
+        
+        for appointment in self.all_appointments:
+            # Search only in patient name (index 4)
+            patient_name = str(appointment[4]).lower()
+            
+            if search_term in patient_name:
+                filtered_appointments.append(appointment)
+        
+        # Display filtered results
+        self._display_appointments(filtered_appointments)
+        
+        # Show count of results
+        total_count = len(self.all_appointments)
+        filtered_count = len(filtered_appointments)
+
+    def clear_search(self):
+        """Clear search and show all appointments"""
+        self.search_entry.delete(0, 'end')
+        self._display_appointments(self.all_appointments)
+
+    def sort_appointments(self, event=None):
+        """Sort appointments by selected criteria"""
+        sort_by = self.sort_combo.get()
+        
+        # Get current displayed appointments (either all or filtered)
+        current_items = []
+        for item in self.tree.get_children():
+            values = self.tree.item(item, 'values')
+            current_items.append(values)
+        
+        # Column mapping for sorting
+        sort_columns = {
+            "Date": 1,      # Date column
+            "Time": 2,      # Time column  
+            "Patient": 4,   # Patient column
+            "Dentist": 3    # Dentist column
+        }
+        
+        col_index = sort_columns.get(sort_by, 1)
+        
+        # Sort the current items
+        try:
+            if sort_by == "Date":
+                # Special handling for date sorting
+                from datetime import datetime
+                current_items.sort(key=lambda x: datetime.strptime(x[col_index], "%Y-%m-%d") if x[col_index] else datetime.min)
+            elif sort_by == "Time":
+                # Special handling for time sorting
+                from datetime import datetime
+                current_items.sort(key=lambda x: datetime.strptime(x[col_index], "%H:%M") if x[col_index] else datetime.min)
+            else:
+                # String sorting for other fields
+                current_items.sort(key=lambda x: str(x[col_index]).lower() if x[col_index] else "")
+        except (ValueError, IndexError):
+            # Fallback to simple string sorting if date/time parsing fails
+            current_items.sort(key=lambda x: str(x[col_index]).lower() if len(x) > col_index and x[col_index] else "")
+        
+        # Clear and re-populate the tree with sorted data
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        # Insert sorted data
+        for appointment in current_items:
+            # Get procedure color
+            color = MedicalProcedure.get_color(appointment[5])
+            
+            item_id = self.tree.insert("", "end", values=appointment)
+            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
+            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
     
     def on_item_select(self, event):
         """Handle item selection to show detail view for long notes"""
@@ -264,6 +388,7 @@ class AppointmentsFrame(Frame):
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
             if self.controller.current_user['role'] == 'admin':
                 # Admin goes back to dashboard
+                self.clear_search()
                 self.controller.show_frame("DashboardFrame")
             else:
                 # Dentists logout
@@ -320,64 +445,6 @@ class AppointmentsFrame(Frame):
                 messagebox.showinfo("Success", "Appointment deleted successfully!")
             else:
                 messagebox.showerror("Error", "Failed to delete appointment.")
-    
-    def filter_appointments(self, event=None):
-        """Filter appointments based on search"""
-        search_term = self.search_entry.get().lower()
-        
-        for item in self.tree.get_children():
-            values = self.tree.item(item, 'values')
-            # Search in patient, dentist, and intervention fields
-            if (search_term in values[3].lower() or  # dentist
-                search_term in values[4].lower() or  # patient
-                search_term in values[5].lower()):   # intervention
-                self.tree.item(item, tags=())
-            else:
-                self.tree.item(item, tags=('hidden',))
-        
-        self.tree.tag_configure('hidden', foreground='gray')
-    
-    def sort_appointments(self, event=None):
-        """Sort appointments by selected criteria"""
-        sort_by = self.sort_combo.get()
-        
-        # Column mapping
-        sort_columns = {"Date": 1, "Time": 2, "Patient": 4, "Dentist": 3}
-        col_index = sort_columns.get(sort_by, 1)
-        
-        # Get all items
-        items = [(self.tree.set(item, self.tree['columns'][col_index-1]), item) 
-                for item in self.tree.get_children()]
-        
-        # Sort items
-        items.sort()
-        
-        # Rearrange items
-        for index, (val, item) in enumerate(items):
-            self.tree.move(item, '', index)
-    
-    def load_appointments(self):
-        """Load appointments from database based on current filter"""
-        # Clear existing data
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-        
-        # Get filter from controller
-        filter_type = getattr(self.controller, 'appointment_filter', 'all')
-        
-        appointments = Appointment.get_all(filter_type)
-        
-        # Insert data into treeview with color coding
-        for appointment in appointments:
-            # Get procedure color
-            color = MedicalProcedure.get_color(appointment[5])
-            
-            item_id = self.tree.insert("", "end", values=appointment)
-            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
-            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
-        
-        # Update title based on filter
-        self._update_title(filter_type)
     
     def _update_title(self, filter_type):
         """Update frame title based on current filter"""
