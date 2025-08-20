@@ -116,33 +116,45 @@ class ManagePatientsFrame(Frame):
         # Clear existing data
         for item in self.patients_tree.get_children():
             self.patients_tree.delete(item)
-        
+    
+        # Clear stored items when reloading
+        if hasattr(self, 'all_patient_items'):
+            delattr(self, 'all_patient_items')
+    
         patients = Patient.get_all_with_stats()
-        
+    
         for patient in patients:
             name, last_visit, next_appointment, total_visits = patient
-            
+        
             display_data = (
                 name,
                 last_visit or "Never",
                 next_appointment or "None",
                 str(total_visits)
             )
-            
+        
             self.patients_tree.insert("", "end", values=display_data)
     
+    
+    """Filter patients based on search term"""
     def search_patients(self, event=None):
-        """Filter patients based on search term"""
         search_term = self.search_entry.get().lower()
-        
+    
+        # Store all items if not already stored
+        if not hasattr(self, 'all_patient_items'):
+            self.all_patient_items = []
+            for item in self.patients_tree.get_children():
+                values = self.patients_tree.item(item, 'values')
+                self.all_patient_items.append((item, values))
+    
+        # Clear current tree
         for item in self.patients_tree.get_children():
-            values = self.patients_tree.item(item, 'values')
-            if search_term in values[0].lower():  # Search in name
-                self.patients_tree.item(item, tags=())
-            else:
-                self.patients_tree.item(item, tags=('hidden',))
-        
-        self.patients_tree.tag_configure('hidden', foreground='gray')
+            self.patients_tree.delete(item)
+    
+    # Re-add only matching items
+        for item_id, values in self.all_patient_items:
+            if not search_term or search_term in values[0].lower():  # Search in name
+              self.patients_tree.insert("", "end", values=values)
     
     def view_patient_appointments(self):
         """View appointments for selected patient"""
