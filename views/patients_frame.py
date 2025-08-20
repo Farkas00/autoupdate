@@ -108,8 +108,6 @@ class ManagePatientsFrame(Frame):
         ttk.Button(actions_frame, text="🔄 Refresh", 
                   command=self.load_patients).pack(side="left", padx=5)
         
-        ttk.Button(actions_frame, text="📋 Add Test Data", 
-                  command=self.add_test_data).pack(side="left", padx=5)
     
     def load_patients(self):
         """Load all patients with their appointment data"""

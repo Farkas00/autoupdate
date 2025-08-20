@@ -9,6 +9,7 @@ from components.time_picker import TimePickerDialog
 from models.appointment import Appointment
 from models.procedure import MedicalProcedure
 from utils.constants import COLORS, FONTS
+from datetime import datetime
 
 
 class EditAppointmentFrame(Frame):
@@ -161,8 +162,9 @@ class EditAppointmentFrame(Frame):
         picker = DatePickerDialog(self)
         self.wait_window(picker.dialog)
         if picker.result:
+            formatted_date = datetime.strptime(picker.result, "%Y-%m-%d").strftime("%d-%m-%Y")
             self.date_entry.delete(0, END)
-            self.date_entry.insert(0, picker.result)
+            self.date_entry.insert(0, formatted_date)
     
     def pick_time(self):
         """Open time picker dialog"""

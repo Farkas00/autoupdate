@@ -120,7 +120,7 @@ class ReportsFrame(Frame):
             cursor = conn.cursor()
             
             selected_doctor = self.doctor_combo.get()
-            current_month = datetime.now().strftime('%m.%Y')
+            current_month = datetime.now().strftime('%m-%Y')
             
             if selected_doctor == "All Doctors":
                 cursor.execute("""

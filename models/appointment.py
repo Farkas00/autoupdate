@@ -164,7 +164,7 @@ class Appointment:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            today = datetime.now().strftime('%Y-%m-%d')
+            today = datetime.now().strftime('%d-%m-%Y')
             cursor.execute("SELECT COUNT(*) FROM appointments WHERE date = ?", (today,))
             count = cursor.fetchone()[0]
             
