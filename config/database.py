@@ -24,6 +24,8 @@ class DatabaseManager:
             self._create_medical_procedures_table(cursor)
             self._create_patients_table(cursor)
             self._create_appointments_table(cursor)
+            self._create_doctors_table(cursor)
+            self._create_medical_centres_table(cursor)
             
             self._add_default_users(cursor)
             self._add_default_procedures(cursor)
@@ -76,7 +78,7 @@ class DatabaseManager:
         """)
     
     def _create_appointments_table(self, cursor):
-        """Create appointments table with procedure color support"""
+        """Create appointments table with all new fields"""
         cursor.execute("PRAGMA table_info(appointments)")
         apt_columns = [column[1] for column in cursor.fetchall()]
         
@@ -93,12 +95,39 @@ class DatabaseManager:
                     centre TEXT,
                     price TEXT,
                     paid TEXT,
-                    procedure_color TEXT DEFAULT '#3498db'
+                    procedure_color TEXT DEFAULT '#3498db',
+                    referral_doctor TEXT DEFAULT '',
+                    attendance TEXT DEFAULT 'pending'
                 )
             """)
-        elif 'procedure_color' not in apt_columns:  # Table exists but no procedure_color column
-            cursor.execute("ALTER TABLE appointments ADD COLUMN procedure_color TEXT DEFAULT '#3498db'")
-            print("Added procedure_color column to existing appointments table")
+        else:  # Table exists, check for missing columns
+            if 'procedure_color' not in apt_columns:
+                cursor.execute("ALTER TABLE appointments ADD COLUMN procedure_color TEXT DEFAULT '#3498db'")
+                print("Added procedure_color column to existing appointments table")
+            if 'referral_doctor' not in apt_columns:
+                cursor.execute("ALTER TABLE appointments ADD COLUMN referral_doctor TEXT DEFAULT ''")
+                print("Added referral_doctor column to existing appointments table")
+            if 'attendance' not in apt_columns:
+                cursor.execute("ALTER TABLE appointments ADD COLUMN attendance TEXT DEFAULT 'pending'")
+                print("Added attendance column to existing appointments table")
+    
+    def _create_doctors_table(self, cursor):
+        """Create doctors table for referral doctors"""
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS doctors (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT UNIQUE NOT NULL
+            )
+        """)
+    
+    def _create_medical_centres_table(self, cursor):
+        """Create medical centres table"""
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS medical_centres (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT UNIQUE NOT NULL
+            )
+        """)
     
     def _add_default_users(self, cursor):
         """Add default users if none exist"""

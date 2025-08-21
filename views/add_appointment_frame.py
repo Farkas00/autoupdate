@@ -8,6 +8,8 @@ from components.date_picker import DatePickerDialog
 from components.time_picker import TimePickerDialog
 from models.appointment import Appointment
 from models.procedure import MedicalProcedure
+from models.doctor import Doctor
+from models.centre import MedicalCentre
 from utils.constants import COLORS, FONTS
 from datetime import datetime
 
@@ -47,8 +49,10 @@ class AddAppointmentFrame(Frame):
         # Form
         self._create_form(main_frame)
         
-        # Load medical procedures
+        # Load all dropdowns
         self.load_medical_procedures()
+        self.load_doctors()
+        self.load_centres()
     
     def _create_header(self, parent):
         """Create the header section"""
@@ -91,13 +95,14 @@ class AddAppointmentFrame(Frame):
     
     def _create_left_column_fields(self, parent, field_style):
         """Create left column form fields"""
-        # Dentist field
+        # Dentist field - dropdown
         Label(parent, text="Dentist:", **field_style).pack(anchor="w", pady=(0, 3))
-        self.dentist_entry = ttk.Entry(parent, width=30, font=FONTS['SMALL'])
+        self.dentist_combo = ttk.Combobox(parent, width=27, values=["dentist1", "dentist2", "admin"], 
+                                         state="readonly", font=FONTS['SMALL'])
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
             if self.controller.current_user['role'] == 'dentist':
-                self.dentist_entry.insert(0, self.controller.current_user['username'])
-        self.dentist_entry.pack(pady=(0, 10))
+                self.dentist_combo.set(self.controller.current_user['username'])
+        self.dentist_combo.pack(pady=(0, 10))
         
         # Patient field
         Label(parent, text="Patient:", **field_style).pack(anchor="w", pady=(0, 3))
@@ -121,23 +126,23 @@ class AddAppointmentFrame(Frame):
         self.time_entry = ttk.Entry(time_input_frame, width=20, font=FONTS['SMALL'])
         self.time_entry.pack(side="left", padx=(0, 5))
         ttk.Button(time_input_frame, text="🕐", width=3, command=self.pick_time).pack(side="left")
-    
-    def _create_right_column_fields(self, parent, field_style):
-        """Create right column form fields"""
+        
         # Medical Procedure
         Label(parent, text="Medical Procedure:", **field_style).pack(anchor="w", pady=(0, 3))
         self.intervention_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.intervention_combo.pack(pady=(0, 10))
-        
+    
+    def _create_right_column_fields(self, parent, field_style):
+        """Create right column form fields"""
         # Observations
         Label(parent, text="Observations:", **field_style).pack(anchor="w", pady=(0, 3))
         self.observations_entry = ttk.Entry(parent, width=30, font=FONTS['SMALL'])
         self.observations_entry.pack(pady=(0, 10))
         
-        # Centre
+        # Centre - dropdown
         Label(parent, text="Centre:", **field_style).pack(anchor="w", pady=(0, 3))
-        self.centre_entry = ttk.Entry(parent, width=30, font=FONTS['SMALL'])
-        self.centre_entry.pack(pady=(0, 10))
+        self.centre_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
+        self.centre_combo.pack(pady=(0, 10))
         
         # Price
         Label(parent, text="Price:", **field_style).pack(anchor="w", pady=(0, 3))
@@ -150,6 +155,11 @@ class AddAppointmentFrame(Frame):
                                       state="readonly", font=FONTS['SMALL'])
         self.paid_combo.set("No")
         self.paid_combo.pack(pady=(0, 10))
+        
+        # Referral Doctor
+        Label(parent, text="Referral Doctor:", **field_style).pack(anchor="w", pady=(0, 3))
+        self.referral_doctor_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
+        self.referral_doctor_combo.pack(pady=(0, 10))
     
     def _create_buttons(self, parent):
         """Create action buttons"""
@@ -183,18 +193,30 @@ class AddAppointmentFrame(Frame):
         procedures = MedicalProcedure.get_names()
         self.intervention_combo['values'] = procedures
     
+    def load_doctors(self):
+        """Load referral doctors from database"""
+        doctors = Doctor.get_names()
+        self.referral_doctor_combo['values'] = doctors
+    
+    def load_centres(self):
+        """Load medical centres from database"""
+        centres = MedicalCentre.get_names()
+        self.centre_combo['values'] = centres
+    
     def save_appointment(self):
         """Save the appointment"""
         # Get form data
-        dentist = self.dentist_entry.get().strip()
+        dentist = self.dentist_combo.get()
         patient = self.patient_entry.get().strip()
         date = self.date_entry.get().strip()
         time = self.time_entry.get().strip()
         intervention = self.intervention_combo.get()
         observations = self.observations_entry.get().strip()
-        centre = self.centre_entry.get().strip()
+        centre = self.centre_combo.get()
         price = self.price_entry.get().strip()
         paid = self.paid_combo.get()
+        referral_doctor = self.referral_doctor_combo.get()
+        attendance = "pending"  # Default attendance for new appointments
         
         # Validate required fields
         if not all([dentist, patient, date, time, intervention]):
@@ -211,7 +233,7 @@ class AddAppointmentFrame(Frame):
         
         # Create appointment
         if Appointment.create(date, time, dentist, patient, intervention, 
-                            observations, centre, price, paid):
+                            observations, centre, price, paid, referral_doctor, attendance):
             self.message_label.config(text="✅ Appointment saved successfully!", fg=COLORS['SUCCESS'])
             self.clear_form()
         else:
@@ -222,17 +244,25 @@ class AddAppointmentFrame(Frame):
         if not (hasattr(self.controller, 'current_user') and 
                 self.controller.current_user and 
                 self.controller.current_user['role'] == 'dentist'):
-            self.dentist_entry.delete(0, END)
+            self.dentist_combo.set("")
         
         self.patient_entry.delete(0, END)
         self.date_entry.delete(0, END)
         self.time_entry.delete(0, END)
         self.intervention_combo.set("")
         self.observations_entry.delete(0, END)
-        self.centre_entry.delete(0, END)
+        self.centre_combo.set("")
         self.price_entry.delete(0, END)
         self.paid_combo.set("No")
+        self.referral_doctor_combo.set("")
     
     def clear_messages(self):
         """Clear message when switching frames"""
         self.message_label.config(text="")
+    
+    def tkraise(self, aboveThis=None):
+        """Refresh dropdowns when frame is shown"""
+        super().tkraise(aboveThis)
+        self.load_medical_procedures()
+        self.load_doctors()
+        self.load_centres()

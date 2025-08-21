@@ -1,5 +1,6 @@
 from tkinter import Toplevel, Frame, Label, Button, StringVar
 from tkinter import ttk
+from datetime import datetime
 
 
 class TimePickerDialog:
@@ -64,6 +65,8 @@ class TimePickerDialog:
                font=("Arial", 10), bg="#27ae60", fg="white").pack(side="left", padx=5)
         Button(btn_frame, text="✗ Cancel", command=self.cancel_clicked, width=12,
                font=("Arial", 10), bg="#e74c3c", fg="white").pack(side="left", padx=5)
+        Button(btn_frame, text="🕐 Now", command=self.select_current_time, width=12,
+               font=("Arial", 10), bg="#3498db", fg="white").pack(side="left", padx=5)
         
         # Center after all widgets are created
         self.dialog.update_idletasks()  # Calculate the required size
@@ -92,6 +95,30 @@ class TimePickerDialog:
         """Update the time preview"""
         time_str = f"{self.hour_var.get()}:{self.minute_var.get()}"
         self.time_preview.config(text=time_str)
+    
+    def select_current_time(self):
+        """Select current time rounded to nearest 15 minutes"""
+        now = datetime.now()
+        hour = now.hour
+        minute = now.minute
+        
+        # Round to nearest 15 minutes
+        rounded_minute = ((minute + 7) // 15) * 15
+        if rounded_minute == 60:
+            hour += 1
+            rounded_minute = 0
+        
+        # Make sure hour is within business hours (8-18)
+        if hour < 8:
+            hour = 8
+            rounded_minute = 0
+        elif hour >= 19:
+            hour = 18
+            rounded_minute = 45
+        
+        self.hour_var.set(f"{hour:02d}")
+        self.minute_var.set(f"{rounded_minute:02d}")
+        self.update_preview()
     
     def ok_clicked(self):
         """Handle OK button click"""

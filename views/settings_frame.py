@@ -5,6 +5,8 @@ Settings frame for the Dental Clinic Management System
 from tkinter import Frame, Label, LabelFrame, StringVar, messagebox, END
 from tkinter import ttk
 from models.procedure import MedicalProcedure
+from models.doctor import Doctor
+from models.centre import MedicalCentre
 from utils.constants import COLORS, FONTS, PROCEDURE_COLORS
 
 
@@ -28,8 +30,24 @@ class SettingsFrame(Frame):
         settings_container = Frame(main_container, bg=COLORS['WHITE'], padx=30, pady=30, relief="solid", bd=1)
         settings_container.pack(fill="both", expand=True)
         
-        # Medical Procedures Management
-        self._create_procedures_section(settings_container)
+        # Create notebook for tabs
+        notebook = ttk.Notebook(settings_container)
+        notebook.pack(fill="both", expand=True)
+        
+        # Medical Procedures tab
+        procedures_tab = Frame(notebook, bg=COLORS['WHITE'])
+        notebook.add(procedures_tab, text="🦷 Medical Procedures")
+        self._create_procedures_section(procedures_tab)
+        
+        # Doctors tab
+        doctors_tab = Frame(notebook, bg=COLORS['WHITE'])
+        notebook.add(doctors_tab, text="👨‍⚕️ Referral Doctors")
+        self._create_doctors_section(doctors_tab)
+        
+        # Medical Centres tab
+        centres_tab = Frame(notebook, bg=COLORS['WHITE'])
+        notebook.add(centres_tab, text="🏥 Medical Centres")
+        self._create_centres_section(centres_tab)
         
         # Message label
         self.message_label = Label(settings_container, text="", fg=COLORS['SUCCESS'], 
@@ -38,6 +56,8 @@ class SettingsFrame(Frame):
         
         # Initialize
         self.load_procedures()
+        self.load_doctors()
+        self.load_centres()
     
     def _create_header(self, parent):
         """Create the header section"""
@@ -154,6 +174,128 @@ class SettingsFrame(Frame):
         ttk.Button(list_frame, text="🗑️ Delete Selected Procedure", 
                   command=self.delete_procedure).pack(pady=10)
     
+    def _create_doctors_section(self, parent):
+        """Create doctors management section"""
+        doctors_section = LabelFrame(parent, text="👨‍⚕️ Referral Doctors Management", 
+                                    font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], padx=20, pady=20)
+        doctors_section.pack(fill="both", expand=True, pady=(0, 20))
+        
+        # Add new doctor frame
+        self._create_add_doctor_frame(doctors_section)
+        
+        # Current doctors list
+        self._create_doctors_list(doctors_section)
+    
+    def _create_add_doctor_frame(self, parent):
+        """Create add new doctor form"""
+        add_frame = Frame(parent, bg=COLORS['WHITE'])
+        add_frame.pack(fill="x", pady=(0, 20))
+        
+        Label(add_frame, text="Add New Referral Doctor:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 5))
+        
+        input_frame = Frame(add_frame, bg=COLORS['WHITE'])
+        input_frame.pack(fill="x")
+        
+        # Doctor name input
+        Label(input_frame, text="Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
+        self.doctor_entry = ttk.Entry(input_frame, width=30, font=FONTS['SMALL'])
+        self.doctor_entry.pack(side="left", padx=(0, 20))
+        
+        # Add button
+        ttk.Button(input_frame, text="➕ Add Doctor", 
+                  command=self.add_doctor).pack(side="left", padx=10)
+    
+    def _create_doctors_list(self, parent):
+        """Create current doctors list"""
+        list_frame = Frame(parent, bg=COLORS['WHITE'])
+        list_frame.pack(fill="both", expand=True)
+        
+        Label(list_frame, text="Current Referral Doctors:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 10))
+        
+        # Doctors table
+        doctors_table_frame = Frame(list_frame, bg=COLORS['WHITE'])
+        doctors_table_frame.pack(fill="both", expand=True)
+        
+        columns = ("Name",)
+        self.doctors_tree = ttk.Treeview(doctors_table_frame, columns=columns, show="headings", 
+                                        height=8, style="Modern.Treeview")
+        
+        self.doctors_tree.heading("Name", text="Doctor Name")
+        self.doctors_tree.column("Name", width=300)
+        
+        doc_scrollbar = ttk.Scrollbar(doctors_table_frame, orient="vertical", command=self.doctors_tree.yview)
+        self.doctors_tree.configure(yscrollcommand=doc_scrollbar.set)
+        
+        self.doctors_tree.pack(side="left", fill="both", expand=True)
+        doc_scrollbar.pack(side="right", fill="y")
+        
+        # Delete button
+        ttk.Button(list_frame, text="🗑️ Delete Selected Doctor", 
+                  command=self.delete_doctor).pack(pady=10)
+    
+    def _create_centres_section(self, parent):
+        """Create medical centres management section"""
+        centres_section = LabelFrame(parent, text="🏥 Medical Centres Management", 
+                                    font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], padx=20, pady=20)
+        centres_section.pack(fill="both", expand=True, pady=(0, 20))
+        
+        # Add new centre frame
+        self._create_add_centre_frame(centres_section)
+        
+        # Current centres list
+        self._create_centres_list(centres_section)
+    
+    def _create_add_centre_frame(self, parent):
+        """Create add new centre form"""
+        add_frame = Frame(parent, bg=COLORS['WHITE'])
+        add_frame.pack(fill="x", pady=(0, 20))
+        
+        Label(add_frame, text="Add New Medical Centre:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 5))
+        
+        input_frame = Frame(add_frame, bg=COLORS['WHITE'])
+        input_frame.pack(fill="x")
+        
+        # Centre name input
+        Label(input_frame, text="Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
+        self.centre_entry = ttk.Entry(input_frame, width=30, font=FONTS['SMALL'])
+        self.centre_entry.pack(side="left", padx=(0, 20))
+        
+        # Add button
+        ttk.Button(input_frame, text="➕ Add Centre", 
+                  command=self.add_centre).pack(side="left", padx=10)
+    
+    def _create_centres_list(self, parent):
+        """Create current centres list"""
+        list_frame = Frame(parent, bg=COLORS['WHITE'])
+        list_frame.pack(fill="both", expand=True)
+        
+        Label(list_frame, text="Current Medical Centres:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 10))
+        
+        # Centres table
+        centres_table_frame = Frame(list_frame, bg=COLORS['WHITE'])
+        centres_table_frame.pack(fill="both", expand=True)
+        
+        columns = ("Name",)
+        self.centres_tree = ttk.Treeview(centres_table_frame, columns=columns, show="headings", 
+                                        height=8, style="Modern.Treeview")
+        
+        self.centres_tree.heading("Name", text="Centre Name")
+        self.centres_tree.column("Name", width=300)
+        
+        centre_scrollbar = ttk.Scrollbar(centres_table_frame, orient="vertical", command=self.centres_tree.yview)
+        self.centres_tree.configure(yscrollcommand=centre_scrollbar.set)
+        
+        self.centres_tree.pack(side="left", fill="both", expand=True)
+        centre_scrollbar.pack(side="right", fill="y")
+        
+        # Delete button
+        ttk.Button(list_frame, text="🗑️ Delete Selected Centre", 
+                  command=self.delete_centre).pack(pady=10)
+    
     def select_color(self, color):
         """Handle color selection"""
         # Reset all color buttons to normal state
@@ -201,6 +343,68 @@ class SettingsFrame(Frame):
             else:
                 self.message_label.config(text="❌ Failed to delete procedure", fg=COLORS['DANGER'])
     
+    def add_doctor(self):
+        """Add new referral doctor"""
+        doctor_name = self.doctor_entry.get().strip()
+        
+        if not doctor_name:
+            self.message_label.config(text="❌ Please enter a doctor name", fg=COLORS['DANGER'])
+            return
+        
+        if Doctor.create(doctor_name):
+            self.doctor_entry.delete(0, END)
+            self.message_label.config(text="✅ Doctor added successfully!", fg=COLORS['SUCCESS'])
+            self.load_doctors()
+        else:
+            self.message_label.config(text="❌ This doctor already exists", fg=COLORS['DANGER'])
+    
+    def delete_doctor(self):
+        """Delete selected doctor"""
+        selection = self.doctors_tree.selection()
+        if not selection:
+            self.message_label.config(text="❌ Please select a doctor to delete", fg=COLORS['DANGER'])
+            return
+        
+        doctor_name = self.doctors_tree.item(selection[0], 'values')[0]
+        
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete '{doctor_name}'?"):
+            if Doctor.delete(doctor_name):
+                self.message_label.config(text="✅ Doctor deleted successfully!", fg=COLORS['SUCCESS'])
+                self.load_doctors()
+            else:
+                self.message_label.config(text="❌ Failed to delete doctor", fg=COLORS['DANGER'])
+    
+    def add_centre(self):
+        """Add new medical centre"""
+        centre_name = self.centre_entry.get().strip()
+        
+        if not centre_name:
+            self.message_label.config(text="❌ Please enter a centre name", fg=COLORS['DANGER'])
+            return
+        
+        if MedicalCentre.create(centre_name):
+            self.centre_entry.delete(0, END)
+            self.message_label.config(text="✅ Centre added successfully!", fg=COLORS['SUCCESS'])
+            self.load_centres()
+        else:
+            self.message_label.config(text="❌ This centre already exists", fg=COLORS['DANGER'])
+    
+    def delete_centre(self):
+        """Delete selected centre"""
+        selection = self.centres_tree.selection()
+        if not selection:
+            self.message_label.config(text="❌ Please select a centre to delete", fg=COLORS['DANGER'])
+            return
+        
+        centre_name = self.centres_tree.item(selection[0], 'values')[0]
+        
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete '{centre_name}'?"):
+            if MedicalCentre.delete(centre_name):
+                self.message_label.config(text="✅ Centre deleted successfully!", fg=COLORS['SUCCESS'])
+                self.load_centres()
+            else:
+                self.message_label.config(text="❌ Failed to delete centre", fg=COLORS['DANGER'])
+    
     def load_procedures(self):
         """Load and display current procedures"""
         # Clear existing data
@@ -214,6 +418,28 @@ class SettingsFrame(Frame):
             # Color the row background
             self.procedures_tree.tag_configure(f"color_{name}", background=color)
             self.procedures_tree.item(item_id, tags=(f"color_{name}",))
+    
+    def load_doctors(self):
+        """Load and display current doctors"""
+        # Clear existing data
+        for item in self.doctors_tree.get_children():
+            self.doctors_tree.delete(item)
+        
+        doctors = Doctor.get_all()
+        
+        for (name,) in doctors:
+            self.doctors_tree.insert("", "end", values=(name,))
+    
+    def load_centres(self):
+        """Load and display current centres"""
+        # Clear existing data
+        for item in self.centres_tree.get_children():
+            self.centres_tree.delete(item)
+        
+        centres = MedicalCentre.get_all()
+        
+        for (name,) in centres:
+            self.centres_tree.insert("", "end", values=(name,))
     
     def clear_messages(self):
         """Clear message when switching frames"""

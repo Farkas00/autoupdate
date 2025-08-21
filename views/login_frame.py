@@ -71,11 +71,11 @@ class LoginFrame(Frame):
         if user:
             self.controller.current_user = user.to_dict()
             
-            # Route based on role
+            # Route based on role - only admin sees dashboard, others see appointments
             if user.is_admin():
                 self.controller.show_frame("DashboardFrame")
             else:
-                self.controller.appointment_filter = user.username
+                self.controller.appointment_filter = "all"  # Show all appointments for dentists
                 self.controller.show_frame("AppointmentsFrame")
             
             self.clear_fields()

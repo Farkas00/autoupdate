@@ -3,14 +3,15 @@ Appointment model for the Dental Clinic Management System
 """
 
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from utils.constants import DATABASE_NAME
 
 
 class Appointment:
     def __init__(self, appointment_id=None, date=None, time=None, dentist=None,
                  patient=None, intervention=None, observations=None, centre=None,
-                 price=None, paid=None, procedure_color=None):
+                 price=None, paid=None, procedure_color=None, referral_doctor=None,
+                 attendance=None):
         self.id = appointment_id
         self.date = date
         self.time = time
@@ -22,38 +23,110 @@ class Appointment:
         self.price = price
         self.paid = paid
         self.procedure_color = procedure_color
+        self.referral_doctor = referral_doctor
+        self.attendance = attendance
     
     @staticmethod
     def get_all(filter_type="all", filter_value=None):
         """
         Get all appointments with optional filtering
+        Returns appointments with proper referral doctor names (not codes)
         
         Args:
-            filter_type (str): Type of filter ('all', 'dentist', 'patient', 'payment')
+            filter_type (str): Type of filter ('all', 'dentist', 'patient', 'payment', 'today', 'following', 'date')
             filter_value (str): Value to filter by
             
         Returns:
-            list: List of appointment tuples
+            list: List of appointment tuples with referral doctor names
         """
         try:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
+            # Base query that joins with doctors table to get actual doctor names
+            base_query = """
+                SELECT a.id, a.date, a.time, a.dentist, a.patient, a.intervention, 
+                       a.observations, a.centre, a.price, a.paid, 
+                       COALESCE(d.name, a.referral_doctor, '') as referral_doctor_name,
+                       a.attendance
+                FROM appointments a
+                LEFT JOIN doctors d ON a.referral_doctor = d.name
+            """
+            
             if filter_type == "all":
-                cursor.execute("SELECT * FROM appointments ORDER BY date, time")
+                cursor.execute(f"{base_query} ORDER BY a.date, a.time")
+            elif filter_type == "today":
+                # Get today's appointments that are still relevant (within 15 minutes past)
+                from datetime import datetime, timedelta
+                today_obj = datetime.now()
+                today_str = today_obj.strftime('%d-%m-%Y')
+                current_time_minus_15 = (today_obj - timedelta(minutes=15)).strftime('%H:%M')
+                print(f"DEBUG: Looking for today's appointments after {current_time_minus_15}")
+                
+                cursor.execute(f"""
+                    {base_query}
+                    WHERE a.date = ? AND a.time >= ?
+                    ORDER BY a.time
+                """, (today_str, current_time_minus_15))
+            elif filter_type == "following":
+                # Get all appointments and filter in Python for better date/time handling
+                from datetime import datetime
+                now = datetime.now()
+                
+                # First get all appointments
+                cursor.execute(f"{base_query} ORDER BY a.date, a.time")
+                all_appointments = cursor.fetchall()
+                
+                # Filter for appointments after current time
+                following_appointments = []
+                for apt in all_appointments:
+                    try:
+                        # Convert DD-MM-YYYY to datetime object
+                        apt_datetime = datetime.strptime(f"{apt[1]} {apt[2]}", "%d-%m-%Y %H:%M")
+                        if apt_datetime > now:
+                            following_appointments.append(apt)
+                    except (ValueError, IndexError):
+                        # Skip appointments with invalid date/time
+                        continue
+                
+                conn.close()
+                return following_appointments
+            elif filter_type == "date" and filter_value:
+                # Get appointments for specific date
+                # Convert YYYY-MM-DD to DD-MM-YYYY format that's stored in database
+                try:
+                    from datetime import datetime
+                    # Parse YYYY-MM-DD and convert to DD-MM-YYYY
+                    date_obj = datetime.strptime(filter_value, "%Y-%m-%d")
+                    db_date_format = date_obj.strftime("%d-%m-%Y")
+                    print(f"DEBUG: Converting {filter_value} to {db_date_format}")
+                    
+                    cursor.execute(f"""
+                        {base_query}
+                        WHERE a.date = ?
+                        ORDER BY a.time
+                    """, (db_date_format,))
+                except Exception as e:
+                    print(f"DEBUG: Date conversion error: {e}")
+                    # Fallback - try original format
+                    cursor.execute(f"""
+                        {base_query}
+                        WHERE a.date = ?
+                        ORDER BY a.time
+                    """, (filter_value,))
             elif filter_type == "dentist":
-                cursor.execute("SELECT * FROM appointments WHERE dentist LIKE ? ORDER BY date, time",
+                cursor.execute(f"{base_query} WHERE a.dentist LIKE ? ORDER BY a.date, a.time",
                              (f"%{filter_value}%",))
             elif filter_type.startswith("patient_"):
                 patient_name = filter_type.replace("patient_", "")
-                cursor.execute("SELECT * FROM appointments WHERE patient LIKE ? ORDER BY date, time",
+                cursor.execute(f"{base_query} WHERE a.patient LIKE ? ORDER BY a.date, a.time",
                              (f"%{patient_name}%",))
             elif filter_type.startswith("payment_"):
                 payment_status = filter_type.replace("payment_", "")
-                cursor.execute("SELECT * FROM appointments WHERE paid = ? ORDER BY date, time",
+                cursor.execute(f"{base_query} WHERE a.paid = ? ORDER BY a.date, a.time",
                              (payment_status,))
             else:
-                cursor.execute("SELECT * FROM appointments WHERE dentist LIKE ? ORDER BY date, time",
+                cursor.execute(f"{base_query} WHERE a.dentist LIKE ? ORDER BY a.date, a.time",
                              (f"%{filter_type}%",))
             
             appointments = cursor.fetchall()
@@ -66,7 +139,7 @@ class Appointment:
     
     @staticmethod
     def create(date, time, dentist, patient, intervention, observations="", 
-               centre="", price="0", paid="No"):
+               centre="", price="0", paid="No", referral_doctor="", attendance="pending"):
         """
         Create a new appointment
         
@@ -85,10 +158,11 @@ class Appointment:
             # Insert appointment
             cursor.execute("""
                 INSERT INTO appointments (date, time, dentist, patient, intervention, 
-                                        observations, centre, price, paid, procedure_color)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        observations, centre, price, paid, procedure_color, 
+                                        referral_doctor, attendance)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (date, time, dentist, patient, intervention, observations,
-                  centre, price or 0, paid, procedure_color))
+                  centre, price or 0, paid, procedure_color, referral_doctor, attendance))
             
             # Add patient if not exists
             cursor.execute("SELECT COUNT(*) FROM patients WHERE name = ?", (patient,))
@@ -105,7 +179,8 @@ class Appointment:
     
     @staticmethod
     def update(appointment_id, date, time, dentist, patient, intervention, 
-               observations="", centre="", price="0", paid="No"):
+               observations="", centre="", price="0", paid="No", referral_doctor="", 
+               attendance="pending"):
         """
         Update an existing appointment
         
@@ -124,10 +199,12 @@ class Appointment:
             # Update appointment
             cursor.execute("""
                 UPDATE appointments SET date=?, time=?, dentist=?, patient=?, intervention=?, 
-                observations=?, centre=?, price=?, paid=?, procedure_color=?
+                observations=?, centre=?, price=?, paid=?, procedure_color=?, 
+                referral_doctor=?, attendance=?
                 WHERE id=?
             """, (date, time, dentist, patient, intervention, observations,
-                  centre, price or 0, paid, procedure_color, appointment_id))
+                  centre, price or 0, paid, procedure_color, referral_doctor, 
+                  attendance, appointment_id))
             
             conn.commit()
             conn.close()
@@ -135,6 +212,27 @@ class Appointment:
             
         except sqlite3.Error as e:
             print(f"Error updating appointment: {e}")
+            return False
+    
+    @staticmethod
+    def update_attendance(appointment_id, attendance):
+        """
+        Update attendance status for an appointment
+        
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            cursor.execute("UPDATE appointments SET attendance = ? WHERE id = ?", 
+                          (attendance, appointment_id))
+            conn.commit()
+            conn.close()
+            return True
+            
+        except sqlite3.Error as e:
+            print(f"Error updating attendance: {e}")
             return False
     
     @staticmethod

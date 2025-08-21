@@ -53,9 +53,7 @@ class DashboardFrame(Frame):
     def _create_action_cards(self, parent):
         """Create action cards for navigation"""
         cards = [
-            ("👨‍⚕️ Dentist1 Appointments", self.view_dentist1_appointments, COLORS['PRIMARY']),
-            ("👩‍⚕️ Dentist2 Appointments", self.view_dentist2_appointments, COLORS['INFO']),
-            ("👑 Admin Appointments", self.view_admin_appointments, COLORS['SECONDARY']),
+            ("📅 All Appointments", self.view_all_appointments, COLORS['PRIMARY']),
             ("👥 Manage Patients", self.manage_patients, "#27ae60"),
             ("📊 Reports & Analytics", self.view_reports, COLORS['WARNING']),
             ("⚙️ Settings", self.open_settings, COLORS['SECONDARY']),
@@ -123,19 +121,9 @@ class DashboardFrame(Frame):
         super().tkraise(aboveThis)
         self.load_today_info()
     
-    def view_dentist1_appointments(self):
-        """View dentist1 appointments"""
-        self.controller.appointment_filter = "dentist1"
-        self.controller.show_frame("AppointmentsFrame")
-    
-    def view_dentist2_appointments(self):
-        """View dentist2 appointments"""
-        self.controller.appointment_filter = "dentist2"
-        self.controller.show_frame("AppointmentsFrame")
-    
-    def view_admin_appointments(self):
-        """View admin appointments"""
-        self.controller.appointment_filter = "admin"
+    def view_all_appointments(self):
+        """View all appointments"""
+        self.controller.appointment_filter = "all"
         self.controller.show_frame("AppointmentsFrame")
     
     def manage_patients(self):

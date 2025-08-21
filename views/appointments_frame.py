@@ -2,11 +2,13 @@
 Appointments frame for the Dental Clinic Management System
 """
 
-from tkinter import Frame, Label, Menu, messagebox, Toplevel, Text
+from tkinter import Frame, Label, Menu, messagebox, Toplevel, Text, simpledialog
 from tkinter import ttk
 from models.appointment import Appointment
 from models.procedure import MedicalProcedure
+from models.doctor import Doctor
 from utils.constants import COLORS, FONTS
+from datetime import datetime
 
 
 class AppointmentsFrame(Frame):
@@ -16,6 +18,9 @@ class AppointmentsFrame(Frame):
         
         # Store original appointments for filtering
         self.all_appointments = []
+        self.current_sort_column = None
+        self.sort_reverse = False
+        self.selected_date = None
         
         self._setup_ui()
     
@@ -73,18 +78,48 @@ class AppointmentsFrame(Frame):
         search_frame = Frame(parent, bg=COLORS['LIGHT'])
         search_frame.pack(fill="x", pady=(0, 10))
         
-        Label(search_frame, text="🔍 Search Patient:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
-        self.search_entry = ttk.Entry(search_frame, width=30)
+        # Row 1: Search and referral doctor filter
+        row1 = Frame(search_frame, bg=COLORS['LIGHT'])
+        row1.pack(fill="x", pady=(0, 5))
+        
+        Label(row1, text="🔍 Search Patient:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
+        self.search_entry = ttk.Entry(row1, width=25)
         self.search_entry.pack(side="left", padx=5)
         self.search_entry.bind('<KeyRelease>', self.on_search_change)
         
-        # Sort options
-        Label(search_frame, text="Sort by:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
-        self.sort_combo = ttk.Combobox(search_frame, values=["Date", "Time", "Patient", "Dentist"], 
-                                      state="readonly", width=15)
-        self.sort_combo.set("Date")
-        self.sort_combo.pack(side="left", padx=5)
-        self.sort_combo.bind('<<ComboboxSelected>>', self.sort_appointments)
+        # Sort by Doctor (referral doctor)
+        Label(row1, text="Sort by Doctor:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(15, 5))
+        self.doctor_combo = ttk.Combobox(row1, values=["All"], state="readonly", width=12)
+        self.doctor_combo.set("All")
+        self.doctor_combo.pack(side="left", padx=5)
+        self.doctor_combo.bind('<<ComboboxSelected>>', self.filter_by_referral_doctor)
+        
+        # Centre filter
+        Label(row1, text="Centre:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(15, 5))
+        self.centre_combo = ttk.Combobox(row1, values=["All"], state="readonly", width=12)
+        self.centre_combo.set("All")
+        self.centre_combo.pack(side="left", padx=5)
+        self.centre_combo.bind('<<ComboboxSelected>>', self.filter_by_centre)
+        
+        # Row 2: Date filters and dentist filter
+        row2 = Frame(search_frame, bg=COLORS['LIGHT'])
+        row2.pack(fill="x")
+        
+        # Date filter options
+        Label(row2, text="Date Filter:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
+        self.date_filter_combo = ttk.Combobox(row2, values=["All", "Today", "Following", "Pick Date"], 
+                                             state="readonly", width=15)
+        self.date_filter_combo.set("All")
+        self.date_filter_combo.pack(side="left", padx=5)
+        self.date_filter_combo.bind('<<ComboboxSelected>>', self.filter_by_date)
+        
+        # Filter by Dentist 
+        Label(row2, text="Dentist:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
+        self.dentist_filter_combo = ttk.Combobox(row2, values=["All", "dentist1", "dentist2", "admin"], 
+                                                state="readonly", width=15)
+        self.dentist_filter_combo.set("All")
+        self.dentist_filter_combo.pack(side="left", padx=5)
+        self.dentist_filter_combo.bind('<<ComboboxSelected>>', self.filter_by_dentist)
     
     def _create_table(self, parent):
         """Create the appointments table"""
@@ -97,7 +132,7 @@ class AppointmentsFrame(Frame):
                        fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'], rowheight=25)
         style.configure("Modern.Treeview.Heading", font=FONTS['BODY'])
         
-        columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid")
+        columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", 
                                 height=15, style="Modern.Treeview")
         
@@ -109,14 +144,16 @@ class AppointmentsFrame(Frame):
             "Dentist": ("Dentist", 120),
             "Patient": ("Patient", 120),
             "Intervention": ("Procedure", 150),
-            "Observations": ("Notes", 250),  # Increased from 150 to 250
+            "Observations": ("Notes", 200),
             "Centre": ("Centre", 100),
             "Price": ("Price", 80),
-            "Paid": ("Paid", 60)
+            "Paid": ("Paid", 60),
+            "Referral Doctor": ("Ref. Doctor", 120),
+            "Attendance": ("Attendance", 90)
         }
         
         for col_id, (heading, width) in column_config.items():
-            self.tree.heading(col_id, text=heading)
+            self.tree.heading(col_id, text=heading, command=lambda col=col_id: self.sort_by_column(col))
             self.tree.column(col_id, width=width)
 
         # Scrollbars
@@ -132,19 +169,172 @@ class AppointmentsFrame(Frame):
         table_frame.grid_rowconfigure(0, weight=1)
         table_frame.grid_columnconfigure(0, weight=1)
         
-        # Context menu for appointments
+        # Bind events - single click to select, double click for detail view
         self.tree.bind("<Button-3>", self.show_context_menu)
-        self.tree.bind("<Double-1>", self.edit_appointment)
-        self.tree.bind("<<TreeviewSelect>>", self.on_item_select)  # Add selection event
-        self.tree.bind("<Button-1>", self.on_tree_click)  # Add click event
+        self.tree.bind("<Double-1>", self.show_detail_view_event)
+        self.tree.bind("<Button-1>", self.on_single_click)
         
         self.context_menu = Menu(self.tree, tearoff=0)
         self.context_menu.add_command(label="Edit", command=self.edit_appointment)
         self.context_menu.add_command(label="Delete", command=self.delete_appointment)
-        self.context_menu.add_command(label="View Full Notes", command=self.show_full_notes)
+        self.context_menu.add_command(label="View Full Details", command=self.show_detail_view_from_menu)
+        self.context_menu.add_separator()
+        self.context_menu.add_command(label="✅ Mark Present", command=lambda: self.update_attendance("present"))
+        self.context_menu.add_command(label="❌ Mark Absent", command=lambda: self.update_attendance("absent"))
+        self.context_menu.add_command(label="⏳ Mark Pending", command=lambda: self.update_attendance("pending"))
         
         # Detail window reference
         self.detail_window = None
+
+    def update_attendance(self, status):
+        """Update attendance status for selected appointment"""
+        selection = self.tree.selection()
+        if not selection:
+            messagebox.showwarning("No Selection", "Please select an appointment first.")
+            return
+        
+        item = selection[0]
+        appointment_id = self.tree.item(item, 'values')[0]
+        
+        if Appointment.update_attendance(appointment_id, status):
+            self.load_appointments()
+            status_msg = {"present": "Present ✅", "absent": "Absent ❌", "pending": "Pending ⏳"}
+            messagebox.showinfo("Success", f"Attendance marked as {status_msg[status]}!")
+        else:
+            messagebox.showerror("Error", "Failed to update attendance.")
+
+    def sort_by_column(self, col):
+        """Sort appointments by clicking column headers"""
+        # If clicking the same column, reverse the sort order
+        if self.current_sort_column == col:
+            self.sort_reverse = not self.sort_reverse
+        else:
+            self.sort_reverse = False
+            self.current_sort_column = col
+        
+        # Get current displayed items
+        items = []
+        for item in self.tree.get_children():
+            values = self.tree.item(item, 'values')
+            items.append(values)
+        
+        # Column index mapping
+        col_indices = {
+            "ID": 0, "Date": 1, "Time": 2, "Dentist": 3, "Patient": 4,
+            "Intervention": 5, "Observations": 6, "Centre": 7, "Price": 8,
+            "Paid": 9, "Referral Doctor": 10, "Attendance": 11
+        }
+        
+        col_index = col_indices.get(col, 0)
+        
+        # Sort the items
+        try:
+            if col == "Date":
+                # Special handling for date sorting
+                from datetime import datetime
+                items.sort(key=lambda x: datetime.strptime(x[col_index], "%Y-%m-%d") if x[col_index] else datetime.min, reverse=self.sort_reverse)
+            elif col == "Time":
+                # Special handling for time sorting
+                from datetime import datetime
+                items.sort(key=lambda x: datetime.strptime(x[col_index], "%H:%M") if x[col_index] else datetime.min, reverse=self.sort_reverse)
+            elif col == "ID":
+                # Numeric sorting for ID
+                items.sort(key=lambda x: int(x[col_index]) if x[col_index].isdigit() else 0, reverse=self.sort_reverse)
+            elif col == "Price":
+                # Numeric sorting for Price
+                items.sort(key=lambda x: float(x[col_index]) if x[col_index] and x[col_index].replace('.', '').isdigit() else 0, reverse=self.sort_reverse)
+            else:
+                # String sorting for other fields
+                items.sort(key=lambda x: str(x[col_index]).lower() if len(x) > col_index and x[col_index] else "", reverse=self.sort_reverse)
+        except (ValueError, IndexError):
+            # Fallback to simple string sorting if parsing fails
+            items.sort(key=lambda x: str(x[col_index]).lower() if len(x) > col_index and x[col_index] else "", reverse=self.sort_reverse)
+        
+        # Clear and re-populate the tree with sorted data
+        self._display_appointments_from_list(items)
+
+    def filter_by_referral_doctor(self, event=None):
+        """Filter appointments by selected referral doctor"""
+        self.apply_all_filters()
+
+    def filter_by_centre(self, event=None):
+        """Filter appointments by selected centre"""
+        self.apply_all_filters()
+
+    def filter_by_dentist(self, event=None):
+        """Filter appointments by selected dentist"""
+        self.apply_all_filters()
+
+    def filter_by_date(self, event=None):
+        """Filter appointments by date"""
+        selected_filter = self.date_filter_combo.get()
+        
+        if selected_filter == "Pick Date":
+            # Open date picker
+            from components.date_picker import DatePickerDialog
+            picker = DatePickerDialog(self)
+            self.wait_window(picker.dialog)
+            if picker.result:
+                # picker.result is in format YYYY-MM-DD
+                self.selected_date = picker.result
+                print(f"DEBUG: Date picker returned: {self.selected_date}")
+                self.apply_all_filters()
+            else:
+                # Reset to "All" if cancelled
+                self.date_filter_combo.set("All")
+                self.selected_date = None
+                self.apply_all_filters()
+        else:
+            self.selected_date = None
+            self.apply_all_filters()
+    
+    def apply_all_filters(self):
+        """Apply all active filters"""
+        # Get filter criteria
+        search_term = self.search_entry.get().strip().lower()
+        selected_dentist = self.dentist_filter_combo.get()
+        selected_doctor = self.doctor_combo.get()
+        selected_centre = self.centre_combo.get()
+        date_filter = self.date_filter_combo.get()
+        
+        print(f"DEBUG: Applying filters - Date filter: {date_filter}, Selected date: {getattr(self, 'selected_date', None)}")
+        
+        # Start with appropriate appointments based on date filter
+        if date_filter == "Today":
+            filtered_appointments = Appointment.get_all("today")
+
+        elif date_filter == "Following":
+            filtered_appointments = Appointment.get_all("following")
+            
+        elif date_filter == "Pick Date" and hasattr(self, 'selected_date') and self.selected_date:
+            print(f"DEBUG: Calling Appointment.get_all('date', '{self.selected_date}')")
+            filtered_appointments = Appointment.get_all("date", self.selected_date)
+            print(f"DEBUG: Got {len(filtered_appointments)} appointments")
+        else:
+            filtered_appointments = self.all_appointments.copy()
+        
+        # Apply search filter
+        if search_term:
+            filtered_appointments = [apt for apt in filtered_appointments 
+                                   if search_term in str(apt[4]).lower()]  # Patient name
+        
+        # Apply dentist filter
+        if selected_dentist != "All":
+            filtered_appointments = [apt for apt in filtered_appointments 
+                                   if len(apt) > 3 and apt[3] == selected_dentist]
+        
+        # Apply referral doctor filter
+        if selected_doctor != "All":
+            filtered_appointments = [apt for apt in filtered_appointments 
+                                   if len(apt) > 10 and str(apt[10]) == selected_doctor]
+        
+        # Apply centre filter
+        if selected_centre != "All":
+            filtered_appointments = [apt for apt in filtered_appointments 
+                                   if len(apt) > 7 and str(apt[7]) == selected_centre]
+        
+        # Display filtered results
+        self._display_appointments(filtered_appointments)
 
     def load_appointments(self):
         """Load appointments from database based on current filter"""
@@ -158,14 +348,101 @@ class AppointmentsFrame(Frame):
         # Get appointments from database
         self.all_appointments = Appointment.get_all(filter_type)
         
+        # Load all dropdown options - THIS IS THE KEY PART
+        self.load_doctor_options()
+        self.load_centre_options()
+        
         # Display appointments
         self._display_appointments(self.all_appointments)
         
         # Update title based on filter
         self._update_title(filter_type)
 
+    def load_doctor_options(self):
+        """Load referral doctor options from database"""
+        try:
+            # Get actual referral doctors from appointments (the ones being used)
+            import sqlite3
+            from utils.constants import DATABASE_NAME
+            
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            
+            # Get unique referral doctors from appointments that are not empty
+            cursor.execute("""
+                SELECT DISTINCT COALESCE(d.name, a.referral_doctor) as doctor_name
+                FROM appointments a
+                LEFT JOIN doctors d ON a.referral_doctor = d.name
+                WHERE COALESCE(d.name, a.referral_doctor, '') != ''
+                ORDER BY doctor_name
+            """)
+            
+            doctors = [row[0] for row in cursor.fetchall()]
+            conn.close()
+            
+            self.doctor_combo['values'] = ["All"] + doctors
+            print(f"DEBUG: Loaded referral doctors: {doctors}")
+            
+        except Exception as e:
+            print(f"DEBUG: Error loading doctors: {e}")
+            # Fallback to empty list
+            self.doctor_combo['values'] = ["All"]
+
+    def load_centre_options(self):
+        """Load centre options from database"""
+        try:
+            # Get unique centres from appointments that are not empty
+            import sqlite3
+            from utils.constants import DATABASE_NAME
+            
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            
+            # Get unique centres from appointments
+            cursor.execute("""
+                SELECT DISTINCT centre
+                FROM appointments
+                WHERE centre IS NOT NULL AND centre != ''
+                ORDER BY centre
+            """)
+            
+            centres = [row[0] for row in cursor.fetchall()]
+            conn.close()
+            
+            self.centre_combo['values'] = ["All"] + centres
+            print(f"DEBUG: Loaded centres: {centres}")
+            
+        except Exception as e:
+            print(f"DEBUG: Error loading centres: {e}")
+            # Fallback to empty list
+            self.centre_combo['values'] = ["All"]
+
+    def on_single_click(self, event):
+        """Handle single click to select item"""
+        # This will naturally select the item, no additional action needed
+        region = self.tree.identify_region(event.x, event.y)
+        if region not in ("cell", "item"):
+            # Clicked in empty space, close detail view
+            self.close_detail_view()
+
+    def show_detail_view_event(self, event):
+        """Handle double click to show detail view"""
+        selection = self.tree.selection()
+        if selection:
+            item = selection[0]
+            values = self.tree.item(item, 'values')
+            self.show_detail_view(values)
+
+    def show_detail_view_from_menu(self):
+        """Show detail view from context menu"""
+        selection = self.tree.selection()
+        if selection:
+            item = selection[0]
+            values = self.tree.item(item, 'values')
+            self.show_detail_view(values)
+
     def _display_appointments(self, appointments):
-        """Display appointments in the treeview"""
+        """Display appointments in the treeview with proper data"""
         # Clear existing data
         for item in self.tree.get_children():
             self.tree.delete(item)
@@ -173,7 +450,48 @@ class AppointmentsFrame(Frame):
         # Insert data into treeview with color coding
         for appointment in appointments:
             # Get procedure color
-            color = MedicalProcedure.get_color(appointment[5])
+            procedure_name = appointment[5] if len(appointment) > 5 else ""
+            color = MedicalProcedure.get_color(procedure_name)
+            
+            # Get attendance status
+            attendance = appointment[12] if len(appointment) > 12 else "pending"
+            
+            # Color code based on attendance status
+            if attendance == "present":
+                color = "#d5edda"  # Light green
+            elif attendance == "absent":
+                color = "#f8d7da"  # Light red
+            # If pending, use procedure color
+            
+            # Create display values with proper attendance column
+            display_values = list(appointment[:12])  # All columns except attendance
+            display_values.append(attendance)  # Add attendance as last column
+            
+            item_id = self.tree.insert("", "end", values=display_values)
+            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
+            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
+
+    def _display_appointments_from_list(self, appointments_list):
+        """Display appointments from a list (used for sorting)"""
+        # Clear existing data
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        # Insert data into treeview with color coding
+        for appointment in appointments_list:
+            # Get procedure color
+            procedure_name = appointment[5] if len(appointment) > 5 else ""
+            color = MedicalProcedure.get_color(procedure_name)
+            
+            # Get attendance status (should be last column)
+            attendance = appointment[11] if len(appointment) > 11 else "pending"
+            
+            # Color code based on attendance status
+            if attendance == "present":
+                color = "#d5edda"  # Light green
+            elif attendance == "absent":
+                color = "#f8d7da"  # Light red
+            # If pending, use procedure color
             
             item_id = self.tree.insert("", "end", values=appointment)
             self.tree.tag_configure(f"color_{appointment[0]}", background=color)
@@ -184,109 +502,12 @@ class AppointmentsFrame(Frame):
         # Add a small delay to avoid searching on every keystroke
         if hasattr(self, '_search_timer'):
             self.after_cancel(self._search_timer)
-        self._search_timer = self.after(300, self.search_appointments)  # 300ms delay
-
-    def search_appointments(self):
-        """Search through appointments based on patient name only"""
-        search_term = self.search_entry.get().strip().lower()
-        
-        if not search_term:
-            # If search is empty, show all appointments
-            self._display_appointments(self.all_appointments)
-            return
-        
-        # Filter appointments based on patient name only
-        filtered_appointments = []
-        
-        for appointment in self.all_appointments:
-            # Search only in patient name (index 4)
-            patient_name = str(appointment[4]).lower()
-            
-            if search_term in patient_name:
-                filtered_appointments.append(appointment)
-        
-        # Display filtered results
-        self._display_appointments(filtered_appointments)
-        
-        # Show count of results
-        total_count = len(self.all_appointments)
-        filtered_count = len(filtered_appointments)
+        self._search_timer = self.after(300, self.apply_all_filters)  # 300ms delay
 
     def clear_search(self):
         """Clear search and show all appointments"""
         self.search_entry.delete(0, 'end')
-        self._display_appointments(self.all_appointments)
-
-    def sort_appointments(self, event=None):
-        """Sort appointments by selected criteria"""
-        sort_by = self.sort_combo.get()
-        
-        # Get current displayed appointments (either all or filtered)
-        current_items = []
-        for item in self.tree.get_children():
-            values = self.tree.item(item, 'values')
-            current_items.append(values)
-        
-        # Column mapping for sorting
-        sort_columns = {
-            "Date": 1,      # Date column
-            "Time": 2,      # Time column  
-            "Patient": 4,   # Patient column
-            "Dentist": 3    # Dentist column
-        }
-        
-        col_index = sort_columns.get(sort_by, 1)
-        
-        # Sort the current items
-        try:
-            if sort_by == "Date":
-                # Special handling for date sorting
-                from datetime import datetime
-                current_items.sort(key=lambda x: datetime.strptime(x[col_index], "%Y-%m-%d") if x[col_index] else datetime.min)
-            elif sort_by == "Time":
-                # Special handling for time sorting
-                from datetime import datetime
-                current_items.sort(key=lambda x: datetime.strptime(x[col_index], "%H:%M") if x[col_index] else datetime.min)
-            else:
-                # String sorting for other fields
-                current_items.sort(key=lambda x: str(x[col_index]).lower() if x[col_index] else "")
-        except (ValueError, IndexError):
-            # Fallback to simple string sorting if date/time parsing fails
-            current_items.sort(key=lambda x: str(x[col_index]).lower() if len(x) > col_index and x[col_index] else "")
-        
-        # Clear and re-populate the tree with sorted data
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-        
-        # Insert sorted data
-        for appointment in current_items:
-            # Get procedure color
-            color = MedicalProcedure.get_color(appointment[5])
-            
-            item_id = self.tree.insert("", "end", values=appointment)
-            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
-            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
-    
-    def on_item_select(self, event):
-        """Handle item selection to show detail view for long notes"""
-        selection = self.tree.selection()
-        
-        if selection:
-            item = selection[0]
-            values = self.tree.item(item, 'values')
-            
-            if len(values) > 6:  # Check if observations column exists
-                observations = values[6]  # Notes/Observations column
-                
-                if observations and len(observations) > 30:  # If text is long enough
-                    self.show_detail_view(values)
-    
-    def on_tree_click(self, event):
-        """Handle clicks to manage detail view"""
-        region = self.tree.identify_region(event.x, event.y)
-        if region not in ("cell", "item"):
-            # Clicked in empty space, close detail view
-            self.close_detail_view()
+        self.apply_all_filters()
     
     def show_detail_view(self, values):
         """Show detailed view of the selected appointment"""
@@ -296,7 +517,7 @@ class AppointmentsFrame(Frame):
         # Create detail window
         self.detail_window = Toplevel(self)
         self.detail_window.title("Appointment Details")
-        self.detail_window.geometry("600x550")
+        self.detail_window.geometry("600x650")
         self.detail_window.configure(bg=COLORS['WHITE'])
     
         # Make it stay on top but not modal
@@ -322,17 +543,19 @@ class AppointmentsFrame(Frame):
         info_frame.grid_columnconfigure(0, weight=1)
         info_frame.grid_columnconfigure(1, weight=1)
     
-        # Prepare all fields
+        # Prepare all fields - including attendance
         all_fields = [
-            ("ID:", values[0]),
-            ("Date:", values[1]),
-            ("Time:", values[2]),
-            ("Dentist:", values[3]),
-            ("Patient:", values[4]),
-            ("Procedure:", values[5]),
+            ("ID:", values[0] if len(values) > 0 else ""),
+            ("Date:", values[1] if len(values) > 1 else ""),
+            ("Time:", values[2] if len(values) > 2 else ""),
+            ("Dentist:", values[3] if len(values) > 3 else ""),
+            ("Patient:", values[4] if len(values) > 4 else ""),
+            ("Procedure:", values[5] if len(values) > 5 else ""),
             ("Centre:", values[7] if len(values) > 7 else ""),
             ("Price:", values[8] if len(values) > 8 else ""),
-            ("Paid:", values[9] if len(values) > 9 else "")
+            ("Paid:", values[9] if len(values) > 9 else ""),
+            ("Referral Doctor:", values[10] if len(values) > 10 else ""),
+            ("Attendance:", values[11] if len(values) > 11 else "pending")
         ]
     
         # Create two columns of fields
@@ -385,7 +608,7 @@ class AppointmentsFrame(Frame):
               command=self.close_detail_view).pack(side="right")
     
         # Position window next to the main window
-        self.detail_window.geometry(f"600x550+{self.winfo_rootx() + 50}+{self.winfo_rooty() + 50}")
+        self.detail_window.geometry(f"600x650+{self.winfo_rootx() + 50}+{self.winfo_rooty() + 50}")
     
     def close_detail_view(self):
         """Close the detail view window"""
@@ -393,14 +616,6 @@ class AppointmentsFrame(Frame):
             self.detail_window.destroy()
             self.detail_window = None
     
-    def show_full_notes(self):
-        """Show full notes from context menu"""
-        selection = self.tree.selection()
-        if selection:
-            item = selection[0]
-            values = self.tree.item(item, 'values')
-            self.show_detail_view(values)
-
     def go_back(self):
         """Navigate back based on user role and context"""
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
@@ -431,18 +646,20 @@ class AppointmentsFrame(Frame):
         item = selection[0]
         values = self.tree.item(item, 'values')
         
-        # Store appointment data for editing
+        # Store appointment data for editing - including attendance
         self.controller.edit_appointment_data = {
-            'id': values[0],
-            'date': values[1],
-            'time': values[2],
-            'dentist': values[3],
-            'patient': values[4],
-            'intervention': values[5],
-            'observations': values[6],
-            'centre': values[7],
-            'price': values[8],
-            'paid': values[9]
+            'id': values[0] if len(values) > 0 else "",
+            'date': values[1] if len(values) > 1 else "",
+            'time': values[2] if len(values) > 2 else "",
+            'dentist': values[3] if len(values) > 3 else "",
+            'patient': values[4] if len(values) > 4 else "",
+            'intervention': values[5] if len(values) > 5 else "",
+            'observations': values[6] if len(values) > 6 else "",
+            'centre': values[7] if len(values) > 7 else "",
+            'price': values[8] if len(values) > 8 else "",
+            'paid': values[9] if len(values) > 9 else "",
+            'referral_doctor': values[10] if len(values) > 10 else "",
+            'attendance': values[11] if len(values) > 11 else "pending"
         }
         
         self.controller.show_frame("EditAppointmentFrame")
