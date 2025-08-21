@@ -292,30 +292,38 @@ class AppointmentsFrame(Frame):
         """Show detailed view of the selected appointment"""
         # Close existing detail window
         self.close_detail_view()
-        
+    
         # Create detail window
         self.detail_window = Toplevel(self)
         self.detail_window.title("Appointment Details")
-        self.detail_window.geometry("500x400")
+        self.detail_window.geometry("600x550")
         self.detail_window.configure(bg=COLORS['WHITE'])
-        
+    
         # Make it stay on top but not modal
         self.detail_window.attributes('-topmost', True)
-        
+    
         # Header
         header_frame = Frame(self.detail_window, bg=COLORS['PRIMARY'], height=50)
         header_frame.pack(fill="x")
         header_frame.pack_propagate(False)
-        
+    
         Label(header_frame, text="📋 Appointment Details", 
-              font=FONTS['HEADING'], bg=COLORS['PRIMARY'], fg=COLORS['WHITE']).pack(expand=True)
-        
+          font=FONTS['HEADING'], bg=COLORS['PRIMARY'], fg=COLORS['WHITE']).pack(expand=True)
+    
         # Content frame
         content_frame = Frame(self.detail_window, bg=COLORS['WHITE'], padx=20, pady=20)
         content_frame.pack(fill="both", expand=True)
-        
-        # Display appointment information
-        fields = [
+    
+        # Two-column layout for appointment information
+        info_frame = Frame(content_frame, bg=COLORS['WHITE'])
+        info_frame.pack(fill="x", pady=(0, 20))
+    
+        # Configure grid columns to be equal width
+        info_frame.grid_columnconfigure(0, weight=1)
+        info_frame.grid_columnconfigure(1, weight=1)
+    
+        # Prepare all fields
+        all_fields = [
             ("ID:", values[0]),
             ("Date:", values[1]),
             ("Time:", values[2]),
@@ -326,48 +334,58 @@ class AppointmentsFrame(Frame):
             ("Price:", values[8] if len(values) > 8 else ""),
             ("Paid:", values[9] if len(values) > 9 else "")
         ]
+    
+        # Create two columns of fields
+        for i, (label, value) in enumerate(all_fields):
+            # Determine which column (0 or 1)
+            column = i % 2
+            row = i // 2
         
-        for i, (label, value) in enumerate(fields):
-            field_frame = Frame(content_frame, bg=COLORS['WHITE'])
-            field_frame.pack(fill="x", pady=5)
-            
-            Label(field_frame, text=label, font=FONTS['BODY'], 
-                  bg=COLORS['WHITE'], width=12, anchor="w").pack(side="left")
-            Label(field_frame, text=value, font=FONTS['SMALL'], 
-                  bg=COLORS['WHITE'], anchor="w").pack(side="left", fill="x", expand=True)
+            # Create field container for each item
+            field_container = Frame(info_frame, bg=COLORS['WHITE'])
+            field_container.grid(row=row, column=column, sticky="ew", padx=10, pady=5)
         
-        # Notes section with text widget for full display
+            # Configure the field container to expand
+            field_container.grid_columnconfigure(1, weight=1)
+        
+            # Label and value within the container
+            Label(field_container, text=label, font=FONTS['BODY'], 
+                bg=COLORS['WHITE'], width=12, anchor="w").grid(row=0, column=0, sticky="w")
+            Label(field_container, text=str(value), font=FONTS['SMALL'], 
+                bg=COLORS['WHITE'], anchor="w", wraplength=200).grid(row=0, column=1, sticky="ew", padx=(5, 0))
+    
+        # Notes section (full width below the two columns)
         notes_frame = Frame(content_frame, bg=COLORS['WHITE'])
         notes_frame.pack(fill="both", expand=True, pady=(10, 0))
-        
+    
         Label(notes_frame, text="Notes:", font=FONTS['BODY'], 
-              bg=COLORS['WHITE'], anchor="w").pack(anchor="w")
-        
+            bg=COLORS['WHITE'], anchor="w").pack(anchor="w")
+    
         # Text widget for notes with scrollbar
         text_frame = Frame(notes_frame, bg=COLORS['WHITE'])
         text_frame.pack(fill="both", expand=True, pady=(5, 0))
-        
+    
         notes_text = Text(text_frame, font=FONTS['SMALL'], wrap="word", 
-                         height=8, bg=COLORS['LIGHT'], relief="solid", bd=1)
+                        height=8, bg=COLORS['LIGHT'], relief="solid", bd=1)
         scrollbar = ttk.Scrollbar(text_frame, orient="vertical", command=notes_text.yview)
         notes_text.configure(yscrollcommand=scrollbar.set)
-        
+    
         notes_text.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
-        
+    
         # Insert notes text
         notes_text.insert("1.0", values[6] if len(values) > 6 else "")
         notes_text.config(state="disabled")  # Make read-only
-        
+    
         # Close button
         close_frame = Frame(self.detail_window, bg=COLORS['WHITE'])
         close_frame.pack(fill="x", padx=20, pady=10)
-        
+    
         ttk.Button(close_frame, text="Close", 
-                  command=self.close_detail_view).pack(side="right")
-        
+              command=self.close_detail_view).pack(side="right")
+    
         # Position window next to the main window
-        self.detail_window.geometry(f"500x400+{self.winfo_rootx() + 50}+{self.winfo_rooty() + 50}")
+        self.detail_window.geometry(f"600x550+{self.winfo_rootx() + 50}+{self.winfo_rooty() + 50}")
     
     def close_detail_view(self):
         """Close the detail view window"""
