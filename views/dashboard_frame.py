@@ -54,7 +54,6 @@ class DashboardFrame(Frame):
         """Create action cards for navigation"""
         cards = [
             ("📅 All Appointments", self.view_all_appointments, COLORS['PRIMARY']),
-            ("👥 Manage Patients", self.manage_patients, "#27ae60"),
             ("📊 Reports & Analytics", self.view_reports, COLORS['WARNING']),
             ("⚙️ Settings", self.open_settings, COLORS['SECONDARY']),
             ("🚪 Logout", lambda: self.controller.show_frame("LoginFrame"), COLORS['DANGER'])
