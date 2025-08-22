@@ -70,7 +70,7 @@ class TimePickerDialog:
         
         # Center after all widgets are created
         self.dialog.update_idletasks()  # Calculate the required size
-        self.center_dialog(parent)
+        # self.center_dialog(parent)
     
     def center_dialog(self, parent):
         """Center the dialog on parent"""
