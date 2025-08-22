@@ -106,16 +106,16 @@ class AppointmentsFrame(Frame):
         row2.pack(fill="x")
         
         # Date filter options
-        Label(row2, text="Date Filter:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
-        self.date_filter_combo = ttk.Combobox(row2, values=["All", "Today", "Following", "Pick Date"], 
+        Label(row1, text="Date Filter:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
+        self.date_filter_combo = ttk.Combobox(row1, values=["All", "Today", "Following", "Pick Date"], 
                                              state="readonly", width=15)
         self.date_filter_combo.set("All")
         self.date_filter_combo.pack(side="left", padx=5)
         self.date_filter_combo.bind('<<ComboboxSelected>>', self.filter_by_date)
         
         # Filter by Dentist 
-        Label(row2, text="Dentist:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
-        self.dentist_filter_combo = ttk.Combobox(row2, values=["All", "dentist1", "dentist2", "admin"], 
+        Label(row1, text="Tehnician:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
+        self.dentist_filter_combo = ttk.Combobox(row1, values=["All", "Andreea", "Adela", "Stefan"], 
                                                 state="readonly", width=15)
         self.dentist_filter_combo.set("All")
         self.dentist_filter_combo.pack(side="left", padx=5)
@@ -132,7 +132,7 @@ class AppointmentsFrame(Frame):
                        fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'], rowheight=25)
         style.configure("Modern.Treeview.Heading", font=FONTS['BODY'])
         
-        columns = ("ID", "Date", "Time", "Dentist", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
+        columns = ("ID", "Date", "Time", "Tehnician", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", 
                                 height=15, style="Modern.Treeview")
         
@@ -141,7 +141,7 @@ class AppointmentsFrame(Frame):
             "ID": ("ID", 50),
             "Date": ("Date", 100),
             "Time": ("Time", 80),
-            "Dentist": ("Dentist", 120),
+            "Tehnician": ("Tehnician", 120),
             "Patient": ("Patient", 120),
             "Intervention": ("Procedure", 150),
             "Observations": ("Notes", 200),
@@ -220,7 +220,7 @@ class AppointmentsFrame(Frame):
         
         # Column index mapping
         col_indices = {
-            "ID": 0, "Date": 1, "Time": 2, "Dentist": 3, "Patient": 4,
+            "ID": 0, "Date": 1, "Time": 2, "Tehnician": 3, "Patient": 4,
             "Intervention": 5, "Observations": 6, "Centre": 7, "Price": 8,
             "Paid": 9, "Referral Doctor": 10, "Attendance": 11
         }
@@ -277,7 +277,6 @@ class AppointmentsFrame(Frame):
             if picker.result:
                 # picker.result is in format YYYY-MM-DD
                 self.selected_date = picker.result
-                print(f"DEBUG: Date picker returned: {self.selected_date}")
                 self.apply_all_filters()
             else:
                 # Reset to "All" if cancelled
@@ -297,7 +296,6 @@ class AppointmentsFrame(Frame):
         selected_centre = self.centre_combo.get()
         date_filter = self.date_filter_combo.get()
         
-        print(f"DEBUG: Applying filters - Date filter: {date_filter}, Selected date: {getattr(self, 'selected_date', None)}")
         
         # Start with appropriate appointments based on date filter
         if date_filter == "Today":
@@ -307,9 +305,7 @@ class AppointmentsFrame(Frame):
             filtered_appointments = Appointment.get_all("following")
             
         elif date_filter == "Pick Date" and hasattr(self, 'selected_date') and self.selected_date:
-            print(f"DEBUG: Calling Appointment.get_all('date', '{self.selected_date}')")
             filtered_appointments = Appointment.get_all("date", self.selected_date)
-            print(f"DEBUG: Got {len(filtered_appointments)} appointments")
         else:
             filtered_appointments = self.all_appointments.copy()
         
@@ -381,7 +377,6 @@ class AppointmentsFrame(Frame):
             conn.close()
             
             self.doctor_combo['values'] = ["All"] + doctors
-            print(f"DEBUG: Loaded referral doctors: {doctors}")
             
         except Exception as e:
             print(f"DEBUG: Error loading doctors: {e}")
@@ -410,7 +405,6 @@ class AppointmentsFrame(Frame):
             conn.close()
             
             self.centre_combo['values'] = ["All"] + centres
-            print(f"DEBUG: Loaded centres: {centres}")
             
         except Exception as e:
             print(f"DEBUG: Error loading centres: {e}")
@@ -548,7 +542,7 @@ class AppointmentsFrame(Frame):
             ("ID:", values[0] if len(values) > 0 else ""),
             ("Date:", values[1] if len(values) > 1 else ""),
             ("Time:", values[2] if len(values) > 2 else ""),
-            ("Dentist:", values[3] if len(values) > 3 else ""),
+            ("Tehnician:", values[3] if len(values) > 3 else ""),
             ("Patient:", values[4] if len(values) > 4 else ""),
             ("Procedure:", values[5] if len(values) > 5 else ""),
             ("Centre:", values[7] if len(values) > 7 else ""),

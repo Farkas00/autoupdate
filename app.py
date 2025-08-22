@@ -17,7 +17,7 @@ from views.settings_frame import SettingsFrame
 class DentalApp:
     def __init__(self):
         self.root = Tk()
-        self.root.title("Dental Clinic")
+        self.root.title("Cabinet de libera practica de tehnica dentară Pascaru Ștefan")
         self.root.geometry("1400x800")
         self.root.configure(bg="#f5f5f5")
         

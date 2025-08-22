@@ -54,7 +54,7 @@ class User:
     
     def is_dentist(self) -> bool:
         """Check if user has dentist role"""
-        return self.role == 'dentist'
+        return self.role == 'tehnician'
     
     def to_dict(self) -> dict:
         """Convert user to dictionary"""

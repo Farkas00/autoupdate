@@ -97,7 +97,7 @@ class AddAppointmentFrame(Frame):
         """Create left column form fields"""
         # Dentist field - dropdown
         Label(parent, text="Dentist:", **field_style).pack(anchor="w", pady=(0, 3))
-        self.dentist_combo = ttk.Combobox(parent, width=27, values=["dentist1", "dentist2", "admin"], 
+        self.dentist_combo = ttk.Combobox(parent, width=27, values=["Andreea", "Adela", "Stefan"], 
                                          state="readonly", font=FONTS['SMALL'])
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
             if self.controller.current_user['role'] == 'dentist':

@@ -9,12 +9,15 @@ from datetime import datetime
 
 
 class DatePickerDialog:
-    def __init__(self, parent):
+    def __init__(self, parent, width=600, height=500):
         self.result = None
         self.dialog = Toplevel(parent)
         self.dialog.title("Select Date")
         
-        # DON'T set geometry - let tkinter calculate the size!
+        # Store desired dimensions
+        self.dialog_width = width
+        self.dialog_height = height
+        
         self.dialog.resizable(False, False)
         self.dialog.grab_set()
         self.dialog.transient(parent)
@@ -31,47 +34,47 @@ class DatePickerDialog:
         
         # Main container
         main_frame = Frame(self.dialog, padx=20, pady=20)
-        main_frame.pack()
+        main_frame.pack(expand=True, fill='both')
         
         # Navigation
         nav_frame = Frame(main_frame)
         nav_frame.pack(pady=(0, 15))
         
-        Button(nav_frame, text="◀", command=self.prev_month, width=3, font=("Arial", 10)).pack(side="left")
+        Button(nav_frame, text="◀", command=self.prev_month, width=3, font=("Arial", 12)).pack(side="left")
         
-        self.month_label = Label(nav_frame, font=("Arial", 12, "bold"), width=20)
-        self.month_label.pack(side="left", padx=10)
+        self.month_label = Label(nav_frame, font=("Arial", 14, "bold"), width=20)
+        self.month_label.pack(side="left", padx=15)
         
-        Button(nav_frame, text="▶", command=self.next_month, width=3, font=("Arial", 10)).pack(side="left")
+        Button(nav_frame, text="▶", command=self.next_month, width=3, font=("Arial", 12)).pack(side="left")
         
-        # Calendar
+        # Calendar - make it expandable
         self.cal_frame = Frame(main_frame)
-        self.cal_frame.pack(pady=(0, 20))
+        self.cal_frame.pack(pady=(0, 20), expand=True, fill='both')
         
         # Buttons - use a clear separation
         btn_frame = Frame(main_frame)
         btn_frame.pack(pady=(10, 0))
         
         Button(btn_frame, text="OK", command=self.ok_clicked, width=12, 
-               font=("Arial", 10), bg="#3498db", fg="white").pack(side="left", padx=5)
+               font=("Arial", 11), bg="#3498db", fg="white").pack(side="left", padx=8)
         Button(btn_frame, text="Cancel", command=self.cancel_clicked, width=12,
-               font=("Arial", 10), bg="#95a5a6", fg="white").pack(side="left", padx=5)
+               font=("Arial", 11), bg="#95a5a6", fg="white").pack(side="left", padx=8)
         Button(btn_frame, text="Today", command=self.select_today, width=12,
-               font=("Arial", 10), bg="#27ae60", fg="white").pack(side="left", padx=5)
+               font=("Arial", 11), bg="#27ae60", fg="white").pack(side="left", padx=8)
         
         self.selected_day = None
         self.day_buttons = {}
         self.update_calendar()
         
-        # Center after all widgets are created
-        self.dialog.update_idletasks()  # Calculate the required size
-        self.center_dialog(parent)
+        # Set size and center AFTER creating widgets
+        self.dialog.update_idletasks()
+        # self.center_dialog(parent)
     
     def center_dialog(self, parent):
-        """Center the dialog on parent"""
-        # Get the required size after all widgets are packed
-        req_width = self.dialog.winfo_reqwidth()
-        req_height = self.dialog.winfo_reqheight()
+        """Center the dialog on parent with custom size"""
+        # Use the custom dimensions instead of calculated ones
+        width = self.dialog_width
+        height = self.dialog_height
         
         # Get parent position and size
         parent_x = parent.winfo_rootx()
@@ -80,11 +83,11 @@ class DatePickerDialog:
         parent_height = parent.winfo_height()
         
         # Calculate center position
-        x = parent_x + (parent_width // 2) - (req_width // 2)
-        y = parent_y + (parent_height // 2) - (req_height // 2)
+        x = parent_x + (parent_width // 2) - (width // 2)
+        y = parent_y + (parent_height // 2) - (height // 2)
         
-        # Set the calculated size and position
-        self.dialog.geometry(f"{req_width}x{req_height}+{x}+{y}")
+        # Set the size and position
+        self.dialog.geometry(f"{width}x{height}+{x}+{y}")
     
     def prev_month(self):
         """Navigate to previous month"""
@@ -117,13 +120,13 @@ class DatePickerDialog:
         # Create calendar
         cal_data = calendar.monthcalendar(self.year_var.get(), self.month_var.get())
         
-        # Day headers
+        # Day headers - made larger
         days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
         for i, day in enumerate(days):
-            Label(self.cal_frame, text=day, font=("Arial", 9, "bold"), 
-                  bg="#3498db", fg="white", width=5, height=2).grid(row=0, column=i, padx=1, pady=1)
+            Label(self.cal_frame, text=day, font=("Arial", 11, "bold"), 
+                  bg="#3498db", fg="white", width=6, height=2).grid(row=0, column=i, padx=2, pady=2)
         
-        # Calendar days
+        # Calendar days - made larger
         self.day_buttons = {}
         today = datetime.now()
         current_year = self.year_var.get()
@@ -132,8 +135,8 @@ class DatePickerDialog:
         for week_num, week in enumerate(cal_data):
             for day_num, day in enumerate(week):
                 if day == 0:
-                    Label(self.cal_frame, text="", width=5, height=2, 
-                          bg="#f8f9fa").grid(row=week_num+1, column=day_num, padx=1, pady=1)
+                    Label(self.cal_frame, text="", width=6, height=3, 
+                          bg="#f8f9fa").grid(row=week_num+1, column=day_num, padx=2, pady=2)
                     continue
                 
                 # Check if this is today
@@ -143,11 +146,11 @@ class DatePickerDialog:
                 
                 bg_color = "#e8f4fd" if is_today else "white"
                 
-                btn = Button(self.cal_frame, text=str(day), width=5, height=2,
-                           font=("Arial", 9, "bold" if is_today else "normal"),
+                btn = Button(self.cal_frame, text=str(day), width=6, height=3,
+                           font=("Arial", 10, "bold" if is_today else "normal"),
                            bg=bg_color, fg="#2c3e50", 
                            command=lambda d=day: self.day_clicked(d))
-                btn.grid(row=week_num+1, column=day_num, padx=1, pady=1)
+                btn.grid(row=week_num+1, column=day_num, padx=2, pady=2)
                 self.day_buttons[day] = btn
     
     def day_clicked(self, day):

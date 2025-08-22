@@ -12,15 +12,15 @@ def check_password(password: str, hashed: str) -> bool:
 
 # Example usage
 admin_password = hash_password("admin")
-dentist3_password = hash_password("dentist1")
-dentist4_password = hash_password("dentist2")
+dentist3_password = hash_password("andreea")
+dentist4_password = hash_password("adela")
 
 
 
 users = [
-    (1, 'admin', admin_password, 'admin', 'Cristiano Ronaldo'),
-    (2, 'dentist1', dentist3_password, 'dentist', 'Lionel Pepsi'),
-    (3, 'dentist2', dentist4_password, 'dentist', 'Mike Hawk'),
+    (1, 'admin', admin_password, 'admin', 'Stefan'),
+    (2, 'andreea', dentist3_password, 'tehnician', 'Andreea'),
+    (3, 'adela', dentist4_password, 'tehnician', 'Adela'),
             ]
 conn = sqlite3.connect('dental_clinic.db')
 cursor = conn.cursor()

@@ -61,7 +61,6 @@ class Appointment:
                 today_obj = datetime.now()
                 today_str = today_obj.strftime('%d-%m-%Y')
                 current_time_minus_15 = (today_obj - timedelta(minutes=15)).strftime('%H:%M')
-                print(f"DEBUG: Looking for today's appointments after {current_time_minus_15}")
                 
                 cursor.execute(f"""
                     {base_query}
@@ -99,7 +98,6 @@ class Appointment:
                     # Parse YYYY-MM-DD and convert to DD-MM-YYYY
                     date_obj = datetime.strptime(filter_value, "%Y-%m-%d")
                     db_date_format = date_obj.strftime("%d-%m-%Y")
-                    print(f"DEBUG: Converting {filter_value} to {db_date_format}")
                     
                     cursor.execute(f"""
                         {base_query}

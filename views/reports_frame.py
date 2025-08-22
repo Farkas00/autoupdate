@@ -95,7 +95,7 @@ class ReportsFrame(Frame):
         doctor_frame.pack(pady=(0, 15))
         
         Label(doctor_frame, text="Select Doctor:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
-        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Doctors", "dentist1", "dentist2", "admin"], 
+        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Doctors", "Andreea", "Adela", "Stefan"], 
                                         state="readonly", width=15)
         self.doctor_combo.set("All Doctors")
         self.doctor_combo.pack(side="left", padx=5)

@@ -46,15 +46,23 @@ class LoginFrame(Frame):
         style.configure("Login.TButton", font=FONTS['BUTTON'])
         
         ttk.Button(login_container, text="Login", style="Login.TButton",
-                  command=self.verify_login).pack(pady=(0, 15))
+                command=self.verify_login).pack(pady=(0, 15))
 
         self.error_label = Label(login_container, text="", fg=COLORS['DANGER'], 
                                 bg=COLORS['LIGHT'], font=FONTS['SMALL'])
         self.error_label.pack()
         
-        # Bind Enter key
-        self.username_entry.bind('<Return>', lambda e: self.verify_login())
-        self.password_entry.bind('<Return>', lambda e: self.verify_login())
+        # Smart Enter key bindings
+        self.username_entry.bind('<Return>', self._on_username_enter)
+        self.password_entry.bind('<Return>', self._on_password_enter)
+
+    def _on_username_enter(self, event):
+        """Handle Enter key press on username field - move to password field"""
+        self.password_entry.focus()
+
+    def _on_password_enter(self, event):
+        """Handle Enter key press on password field - attempt login"""
+        self.verify_login()
     
     def verify_login(self):
         """Verify user login credentials"""
