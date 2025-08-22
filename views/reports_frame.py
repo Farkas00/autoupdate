@@ -64,7 +64,7 @@ class ReportsFrame(Frame):
         
         report_buttons = [
             ("💰 Monthly Revenue", self.show_monthly_revenue, COLORS['SUCCESS']),
-            ("👨‍⚕️ Dentist Statistics", self.show_dentist_stats, COLORS['PRIMARY']),
+            ("👨‍⚕️ Technician Statistics", self.show_dentist_stats, COLORS['PRIMARY']),
             ("🦷 Popular Procedures", self.show_popular_procedures, COLORS['SECONDARY']),
             ("💳 Payment Status", self.show_payment_status, COLORS['DANGER'])
         ]
@@ -94,10 +94,10 @@ class ReportsFrame(Frame):
         doctor_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
         doctor_frame.pack(pady=(0, 15))
         
-        Label(doctor_frame, text="Select Doctor:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
-        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Doctors", "Andreea", "Adela", "Stefan"], 
+        Label(doctor_frame, text="Select Technician:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
+        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Technicians", "Andreea", "Adela", "Stefan"], 
                                         state="readonly", width=15)
-        self.doctor_combo.set("All Doctors")
+        self.doctor_combo.set("All Technicians")
         self.doctor_combo.pack(side="left", padx=5)
         
         ttk.Button(doctor_frame, text="🔄 Update Report", 
@@ -122,7 +122,7 @@ class ReportsFrame(Frame):
             selected_doctor = self.doctor_combo.get()
             current_month = datetime.now().strftime('%m-%Y')
             
-            if selected_doctor == "All Doctors":
+            if selected_doctor == "All Technicians":
                 cursor.execute("""
                     SELECT 
                         COUNT(*) as total_appointments,
@@ -174,7 +174,7 @@ class ReportsFrame(Frame):
         """Show dentist statistics"""
         self.clear_display()
         
-        Label(self.display_frame, text="👨‍⚕️ Dentist Statistics", 
+        Label(self.display_frame, text="👨‍⚕️ Technician Statistics", 
               font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['PRIMARY']).pack(pady=(0, 20))
         
         try:
@@ -197,7 +197,7 @@ class ReportsFrame(Frame):
             table_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
             table_frame.pack(fill="both", expand=True, pady=20)
             
-            headers = ["Dentist", "Appointments", "Revenue", "Avg Price"]
+            headers = ["Technician", "Appointments", "Revenue", "Avg Price"]
             for i, header in enumerate(headers):
                 Label(table_frame, text=header, font=FONTS['BODY'], 
                      bg=COLORS['LIGHT'], relief="solid", bd=1, padx=10, pady=5).grid(row=0, column=i, sticky="ew")
