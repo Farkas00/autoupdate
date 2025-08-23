@@ -4,6 +4,7 @@ User model for the Dental Clinic Management System
 
 import sqlite3
 from utils.auth import check_password
+from utils.auth import hash_password
 from utils.constants import DATABASE_NAME
 
 
@@ -47,6 +48,78 @@ class User:
         except sqlite3.Error as e:
             print(f"Authentication error: {e}")
             return None
+
+    @staticmethod
+    def verify_user(username: str):
+        try:
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT user_id, username, password_hash, role FROM users 
+                WHERE username = ?
+            """, (username,))
+            
+            result = cursor.fetchone()
+            conn.close()
+            
+            if result:
+                user_id, db_username, stored_hash, role = result
+                return User(user_id, db_username, role)
+            
+            return None
+            
+        except sqlite3.Error as e:
+            print(f"Authentication error: {e}")
+            return None
+
+    @staticmethod
+    def verify_code(role: str, code_entry: str):
+        try:
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT code_id, role, code FROM codes 
+                WHERE role = ?
+            """, (role,))
+            
+            result = cursor.fetchone()
+            conn.close()
+            
+            if result:
+                code_id, role, code = result
+                if check_password(code_entry, code):
+                    return role
+            
+            return None
+            
+        except sqlite3.Error as e:
+            print(f"Authentication error: {e}")
+            return None
+
+    @staticmethod
+    def reset_password(username: str, new_password: str) -> bool:
+        try:
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                UPDATE users 
+                SET password_hash = ? 
+                WHERE username = ?
+            """, (hash_password(new_password), username))
+
+            conn.commit()  # save the change
+            success = cursor.rowcount > 0  # True if at least 1 row updated
+
+            conn.close()
+            return success
+
+        except sqlite3.Error as e:
+            print(f"Authentication error: {e}")
+            return False
+
     
     def is_admin(self) -> bool:
         """Check if user has admin role"""

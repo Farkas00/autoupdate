@@ -12,6 +12,7 @@ from views.edit_appointment_frame import EditAppointmentFrame
 from views.patients_frame import ManagePatientsFrame
 from views.reports_frame import ReportsFrame
 from views.settings_frame import SettingsFrame
+from views.reset_password import ResetPasswordFrame
 
 
 class DentalApp:
@@ -51,7 +52,7 @@ class DentalApp:
         """Create and configure all application frames"""
         frame_classes = [
             LoginFrame, DashboardFrame, AppointmentsFrame, AddAppointmentFrame,
-            EditAppointmentFrame, ManagePatientsFrame, ReportsFrame, SettingsFrame
+            EditAppointmentFrame, ManagePatientsFrame, ReportsFrame, SettingsFrame, ResetPasswordFrame
         ]
         
         for FrameClass in frame_classes:

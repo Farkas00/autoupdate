@@ -46,7 +46,10 @@ class LoginFrame(Frame):
         style.configure("Login.TButton", font=FONTS['BUTTON'])
         
         ttk.Button(login_container, text="Login", style="Login.TButton",
-                command=self.verify_login).pack(pady=(0, 15))
+                command=self.verify_login).pack(pady=(0, 5))
+
+        ttk.Button(login_container, text="Reset your Password", style="Login.TButton",
+                command=self.reset_password).pack(pady=(0, 0))
 
         self.error_label = Label(login_container, text="", fg=COLORS['DANGER'], 
                                 bg=COLORS['LIGHT'], font=FONTS['SMALL'])
@@ -63,6 +66,10 @@ class LoginFrame(Frame):
     def _on_password_enter(self, event):
         """Handle Enter key press on password field - attempt login"""
         self.verify_login()
+    
+    def reset_password(self):
+        self.clear_fields()
+        self.controller.show_frame("ResetPasswordFrame")
     
     def verify_login(self):
         """Verify user login credentials"""
