@@ -101,10 +101,6 @@ class AppointmentsFrame(Frame):
         self.centre_combo.pack(side="left", padx=5)
         self.centre_combo.bind('<<ComboboxSelected>>', self.filter_by_centre)
         
-        # Row 2: Date filters and dentist filter
-        row2 = Frame(search_frame, bg=COLORS['LIGHT'])
-        row2.pack(fill="x")
-        
         # Date filter options
         Label(row1, text="Date Filter:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=5)
         self.date_filter_combo = ttk.Combobox(row1, values=["All", "Today", "Following", "Pick Date"], 
@@ -113,8 +109,8 @@ class AppointmentsFrame(Frame):
         self.date_filter_combo.pack(side="left", padx=5)
         self.date_filter_combo.bind('<<ComboboxSelected>>', self.filter_by_date)
         
-        # Filter by Dentist 
-        Label(row1, text="Tehnician:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
+        # Filter by Technician 
+        Label(row1, text="Technician:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(side="left", padx=(20, 5))
         self.dentist_filter_combo = ttk.Combobox(row1, values=["All", "Andreea", "Adela", "Stefan"], 
                                                 state="readonly", width=15)
         self.dentist_filter_combo.set("All")
@@ -132,7 +128,7 @@ class AppointmentsFrame(Frame):
                        fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'], rowheight=25)
         style.configure("Modern.Treeview.Heading", font=FONTS['BODY'])
         
-        columns = ("ID", "Date", "Time", "Tehnician", "Patient", "Intervention", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
+        columns = ("ID", "Date", "Time", "Technician", "Patient", "Tip Lucrare", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", 
                                 height=15, style="Modern.Treeview")
         
@@ -141,9 +137,9 @@ class AppointmentsFrame(Frame):
             "ID": ("ID", 50),
             "Date": ("Date", 100),
             "Time": ("Time", 80),
-            "Tehnician": ("Tehnician", 120),
+            "Technician": ("Technician", 120),
             "Patient": ("Patient", 120),
-            "Intervention": ("Procedure", 150),
+            "Tip Lucrare": ("Tip Lucrare", 150),
             "Observations": ("Notes", 200),
             "Centre": ("Centre", 100),
             "Price": ("Price", 80),
@@ -204,7 +200,7 @@ class AppointmentsFrame(Frame):
             messagebox.showerror("Error", "Failed to update attendance.")
 
     def sort_by_column(self, col):
-        """Sort appointments by clicking column headers"""
+        """Sort appointments by clicking column headers - FIXED to preserve colors"""
         # If clicking the same column, reverse the sort order
         if self.current_sort_column == col:
             self.sort_reverse = not self.sort_reverse
@@ -212,16 +208,23 @@ class AppointmentsFrame(Frame):
             self.sort_reverse = False
             self.current_sort_column = col
         
-        # Get current displayed items
-        items = []
+        # Get current displayed items WITH their original appointment data for color lookup
+        items_with_data = []
         for item in self.tree.get_children():
             values = self.tree.item(item, 'values')
-            items.append(values)
+            # Find the original appointment data to get procedure and attendance info
+            appointment_id = values[0]
+            original_data = None
+            for apt in self.all_appointments:
+                if str(apt[0]) == str(appointment_id):
+                    original_data = apt
+                    break
+            items_with_data.append((values, original_data))
         
         # Column index mapping
         col_indices = {
-            "ID": 0, "Date": 1, "Time": 2, "Tehnician": 3, "Patient": 4,
-            "Intervention": 5, "Observations": 6, "Centre": 7, "Price": 8,
+            "ID": 0, "Date": 1, "Time": 2, "Technician": 3, "Patient": 4,
+            "Tip Lucrare": 5, "Observations": 6, "Centre": 7, "Price": 8,
             "Paid": 9, "Referral Doctor": 10, "Attendance": 11
         }
         
@@ -231,27 +234,63 @@ class AppointmentsFrame(Frame):
         try:
             if col == "Date":
                 # Special handling for date sorting
-                from datetime import datetime
-                items.sort(key=lambda x: datetime.strptime(x[col_index], "%Y-%m-%d") if x[col_index] else datetime.min, reverse=self.sort_reverse)
+                items_with_data.sort(key=lambda x: datetime.strptime(x[0][col_index], "%d-%m-%Y") if x[0][col_index] else datetime.min, reverse=self.sort_reverse)
             elif col == "Time":
                 # Special handling for time sorting
-                from datetime import datetime
-                items.sort(key=lambda x: datetime.strptime(x[col_index], "%H:%M") if x[col_index] else datetime.min, reverse=self.sort_reverse)
+                items_with_data.sort(key=lambda x: datetime.strptime(x[0][col_index], "%H:%M") if x[0][col_index] else datetime.min, reverse=self.sort_reverse)
             elif col == "ID":
                 # Numeric sorting for ID
-                items.sort(key=lambda x: int(x[col_index]) if x[col_index].isdigit() else 0, reverse=self.sort_reverse)
+                items_with_data.sort(key=lambda x: int(x[0][col_index]) if x[0][col_index].isdigit() else 0, reverse=self.sort_reverse)
             elif col == "Price":
                 # Numeric sorting for Price
-                items.sort(key=lambda x: float(x[col_index]) if x[col_index] and x[col_index].replace('.', '').isdigit() else 0, reverse=self.sort_reverse)
+                items_with_data.sort(key=lambda x: float(x[0][col_index]) if x[0][col_index] and x[0][col_index].replace('.', '').isdigit() else 0, reverse=self.sort_reverse)
             else:
                 # String sorting for other fields
-                items.sort(key=lambda x: str(x[col_index]).lower() if len(x) > col_index and x[col_index] else "", reverse=self.sort_reverse)
+                items_with_data.sort(key=lambda x: str(x[0][col_index]).lower() if len(x[0]) > col_index and x[0][col_index] else "", reverse=self.sort_reverse)
         except (ValueError, IndexError):
             # Fallback to simple string sorting if parsing fails
-            items.sort(key=lambda x: str(x[col_index]).lower() if len(x) > col_index and x[col_index] else "", reverse=self.sort_reverse)
+            items_with_data.sort(key=lambda x: str(x[0][col_index]).lower() if len(x[0]) > col_index and x[0][col_index] else "", reverse=self.sort_reverse)
         
-        # Clear and re-populate the tree with sorted data
-        self._display_appointments_from_list(items)
+        # Clear and re-populate the tree with sorted data AND preserve colors
+        self._display_appointments_from_sorted_data(items_with_data)
+
+    def _display_appointments_from_sorted_data(self, items_with_data):
+        """Display appointments from sorted data with proper VIBRANT colors preserved"""
+        # Clear existing data
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        # Insert data into treeview with BRIGHT color coding
+        for display_values, original_data in items_with_data:
+            if original_data:
+                # Get tip lucrare color from original data
+                procedure_name = original_data[5] if len(original_data) > 5 else ""
+                procedure_color = MedicalProcedure.get_color(procedure_name)
+                
+                # Get attendance status from original data
+                attendance = original_data[11] if len(original_data) > 11 else "pending"
+                
+                # Color code based on attendance status - USING BRIGHT COLORS
+                if attendance == "present":
+                    final_color = "#90EE90"  # Light Green (brighter)
+                elif attendance == "absent":
+                    final_color = "#FFB6C1"  # Light Pink (brighter)
+                else:
+                    # If pending, use the ACTUAL tip lucrare color (bright!)
+                    final_color = procedure_color
+                
+                appointment_id = original_data[0]
+            else:
+                # Fallback if no original data found
+                final_color = "#ffffff"
+                appointment_id = display_values[0]
+            
+            item_id = self.tree.insert("", "end", values=display_values)
+            
+            # Configure the tag with the BRIGHT color
+            tag_name = f"color_{appointment_id}"
+            self.tree.tag_configure(tag_name, background=final_color, foreground="black")
+            self.tree.item(item_id, tags=(tag_name,))
 
     def filter_by_referral_doctor(self, event=None):
         """Filter appointments by selected referral doctor"""
@@ -262,7 +301,7 @@ class AppointmentsFrame(Frame):
         self.apply_all_filters()
 
     def filter_by_dentist(self, event=None):
-        """Filter appointments by selected dentist"""
+        """Filter appointments by selected technician"""
         self.apply_all_filters()
 
     def filter_by_date(self, event=None):
@@ -314,7 +353,7 @@ class AppointmentsFrame(Frame):
             filtered_appointments = [apt for apt in filtered_appointments 
                                    if search_term in str(apt[4]).lower()]  # Patient name
         
-        # Apply dentist filter
+        # Apply technician filter
         if selected_dentist != "All":
             filtered_appointments = [apt for apt in filtered_appointments 
                                    if len(apt) > 3 and apt[3] == selected_dentist]
@@ -436,60 +475,38 @@ class AppointmentsFrame(Frame):
             self.show_detail_view(values)
 
     def _display_appointments(self, appointments):
-        """Display appointments in the treeview with proper data"""
+        """Display appointments in the treeview with BRIGHT colors"""
         # Clear existing data
         for item in self.tree.get_children():
             self.tree.delete(item)
         
-        # Insert data into treeview with color coding
+        # Insert data into treeview with BRIGHT color coding
         for appointment in appointments:
-            # Get procedure color
+            # Get tip lucrare color
             procedure_name = appointment[5] if len(appointment) > 5 else ""
-            color = MedicalProcedure.get_color(procedure_name)
+            procedure_color = MedicalProcedure.get_color(procedure_name)
             
             # Get attendance status
-            attendance = appointment[12] if len(appointment) > 12 else "pending"
-            
-            # Color code based on attendance status
-            if attendance == "present":
-                color = "#d5edda"  # Light green
-            elif attendance == "absent":
-                color = "#f8d7da"  # Light red
-            # If pending, use procedure color
-            
-            # Create display values with proper attendance column
-            display_values = list(appointment[:12])  # All columns except attendance
-            display_values.append(attendance)  # Add attendance as last column
-            
-            item_id = self.tree.insert("", "end", values=display_values)
-            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
-            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
-
-    def _display_appointments_from_list(self, appointments_list):
-        """Display appointments from a list (used for sorting)"""
-        # Clear existing data
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-        
-        # Insert data into treeview with color coding
-        for appointment in appointments_list:
-            # Get procedure color
-            procedure_name = appointment[5] if len(appointment) > 5 else ""
-            color = MedicalProcedure.get_color(procedure_name)
-            
-            # Get attendance status (should be last column)
             attendance = appointment[11] if len(appointment) > 11 else "pending"
             
-            # Color code based on attendance status
+            # Color code based on attendance status - USING BRIGHT COLORS
             if attendance == "present":
-                color = "#d5edda"  # Light green
+                final_color = "#90EE90"  # Light Green (brighter)
             elif attendance == "absent":
-                color = "#f8d7da"  # Light red
-            # If pending, use procedure color
+                final_color = "#FFB6C1"  # Light Pink (brighter) 
+            else:
+                # If pending, use the ACTUAL tip lucrare color (bright!)
+                final_color = procedure_color
             
-            item_id = self.tree.insert("", "end", values=appointment)
-            self.tree.tag_configure(f"color_{appointment[0]}", background=color)
-            self.tree.item(item_id, tags=(f"color_{appointment[0]}",))
+            # Create display values with proper attendance column
+            display_values = list(appointment[:12])  # All columns including attendance
+            
+            item_id = self.tree.insert("", "end", values=display_values)
+            
+            # Configure the tag with the BRIGHT color
+            tag_name = f"color_{appointment[0]}"
+            self.tree.tag_configure(tag_name, background=final_color, foreground="black")
+            self.tree.item(item_id, tags=(tag_name,))
 
     def on_search_change(self, event=None):
         """Handle real-time search as user types"""
@@ -542,9 +559,9 @@ class AppointmentsFrame(Frame):
             ("ID:", values[0] if len(values) > 0 else ""),
             ("Date:", values[1] if len(values) > 1 else ""),
             ("Time:", values[2] if len(values) > 2 else ""),
-            ("Tehnician:", values[3] if len(values) > 3 else ""),
+            ("Technician:", values[3] if len(values) > 3 else ""),
             ("Patient:", values[4] if len(values) > 4 else ""),
-            ("Procedure:", values[5] if len(values) > 5 else ""),
+            ("Tip Lucrare:", values[5] if len(values) > 5 else ""),
             ("Centre:", values[7] if len(values) > 7 else ""),
             ("Price:", values[8] if len(values) > 8 else ""),
             ("Paid:", values[9] if len(values) > 9 else ""),
@@ -612,13 +629,15 @@ class AppointmentsFrame(Frame):
     
     def go_back(self):
         """Navigate back based on user role and context"""
+    def go_back(self):
+        """Navigate back based on user role and context"""
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
             if self.controller.current_user['role'] == 'admin':
                 # Admin goes back to dashboard
                 self.clear_search()
                 self.controller.show_frame("DashboardFrame")
             else:
-                # Dentists logout
+                # Technicians logout
                 self.controller.show_frame("LoginFrame")
         else:
             # Fallback - logout

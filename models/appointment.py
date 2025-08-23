@@ -56,20 +56,16 @@ class Appointment:
             if filter_type == "all":
                 cursor.execute(f"{base_query} ORDER BY a.date, a.time")
             elif filter_type == "today":
-                # Get today's appointments that are still relevant (within 15 minutes past)
-                from datetime import datetime, timedelta
-                today_obj = datetime.now()
-                today_str = today_obj.strftime('%d-%m-%Y')
-                current_time_minus_15 = (today_obj - timedelta(minutes=15)).strftime('%H:%M')
+                # Get ALL today's appointments (no time filtering) - FIXED datetime import issue
+                today_str = datetime.now().strftime('%d-%m-%Y')
                 
                 cursor.execute(f"""
                     {base_query}
-                    WHERE a.date = ? AND a.time >= ?
+                    WHERE a.date = ?
                     ORDER BY a.time
-                """, (today_str, current_time_minus_15))
+                """, (today_str,))
             elif filter_type == "following":
                 # Get all appointments and filter in Python for better date/time handling
-                from datetime import datetime
                 now = datetime.now()
                 
                 # First get all appointments
@@ -94,7 +90,6 @@ class Appointment:
                 # Get appointments for specific date
                 # Convert YYYY-MM-DD to DD-MM-YYYY format that's stored in database
                 try:
-                    from datetime import datetime
                     # Parse YYYY-MM-DD and convert to DD-MM-YYYY
                     date_obj = datetime.strptime(filter_value, "%Y-%m-%d")
                     db_date_format = date_obj.strftime("%d-%m-%Y")
@@ -148,7 +143,7 @@ class Appointment:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            # Get procedure color
+            # Get tip lucrare color
             cursor.execute("SELECT color FROM medical_procedures WHERE name = ?", (intervention,))
             color_result = cursor.fetchone()
             procedure_color = color_result[0] if color_result else '#3498db'
@@ -189,7 +184,7 @@ class Appointment:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            # Get procedure color
+            # Get tip lucrare color
             cursor.execute("SELECT color FROM medical_procedures WHERE name = ?", (intervention,))
             color_result = cursor.fetchone()
             procedure_color = color_result[0] if color_result else '#3498db'

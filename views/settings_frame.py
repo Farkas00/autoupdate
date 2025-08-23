@@ -34,9 +34,9 @@ class SettingsFrame(Frame):
         notebook = ttk.Notebook(settings_container)
         notebook.pack(fill="both", expand=True)
         
-        # Medical Procedures tab
+        # Tip Lucrare tab
         procedures_tab = Frame(notebook, bg=COLORS['WHITE'])
-        notebook.add(procedures_tab, text="🦷 Medical Procedures")
+        notebook.add(procedures_tab, text="🦷 Tip Lucrare")
         self._create_procedures_section(procedures_tab)
         
         # Doctors tab
@@ -75,29 +75,29 @@ class SettingsFrame(Frame):
                   command=lambda: self.controller.show_frame("DashboardFrame")).pack(side="right", padx=20, pady=10)
     
     def _create_procedures_section(self, parent):
-        """Create medical procedures management section"""
-        procedures_section = LabelFrame(parent, text="🦷 Medical Procedures Management", 
+        """Create tip lucrare management section"""
+        procedures_section = LabelFrame(parent, text="🦷 Tip Lucrare Management", 
                                        font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], padx=20, pady=20)
         procedures_section.pack(fill="both", expand=True, pady=(0, 20))
         
-        # Add new procedure frame
+        # Add new tip lucrare frame
         self._create_add_procedure_frame(procedures_section)
         
-        # Current procedures list
+        # Current tip lucrare list
         self._create_procedures_list(procedures_section)
     
     def _create_add_procedure_frame(self, parent):
-        """Create add new procedure form"""
+        """Create add new tip lucrare form"""
         add_frame = Frame(parent, bg=COLORS['WHITE'])
         add_frame.pack(fill="x", pady=(0, 20))
         
-        Label(add_frame, text="Add New Procedure:", font=FONTS['BODY'], 
+        Label(add_frame, text="Add New Tip Lucrare:", font=FONTS['BODY'], 
               bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 5))
         
         input_frame = Frame(add_frame, bg=COLORS['WHITE'])
         input_frame.pack(fill="x")
         
-        # Procedure name input
+        # Tip Lucrare name input
         Label(input_frame, text="Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
         self.procedure_entry = ttk.Entry(input_frame, width=25, font=FONTS['SMALL'])
         self.procedure_entry.pack(side="left", padx=(0, 20))
@@ -137,21 +137,21 @@ class SettingsFrame(Frame):
         self.selected_color_display.pack_propagate(False)
         
         # Add button
-        ttk.Button(input_frame, text="➕ Add Procedure", 
+        ttk.Button(input_frame, text="➕ Add Tip Lucrare", 
                   command=self.add_procedure).pack(side="left", padx=10)
         
         # Initialize selection
         self.select_color(PROCEDURE_COLORS[0])
     
     def _create_procedures_list(self, parent):
-        """Create current procedures list"""
+        """Create current tip lucrare list"""
         list_frame = Frame(parent, bg=COLORS['WHITE'])
         list_frame.pack(fill="both", expand=True)
         
-        Label(list_frame, text="Current Procedures:", font=FONTS['BODY'], 
+        Label(list_frame, text="Current Tip Lucrare:", font=FONTS['BODY'], 
               bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 10))
         
-        # Procedures table
+        # Tip Lucrare table
         procedures_table_frame = Frame(list_frame, bg=COLORS['WHITE'])
         procedures_table_frame.pack(fill="both", expand=True)
         
@@ -159,7 +159,7 @@ class SettingsFrame(Frame):
         self.procedures_tree = ttk.Treeview(procedures_table_frame, columns=columns, show="headings", 
                                            height=8, style="Modern.Treeview")
         
-        self.procedures_tree.heading("Name", text="Procedure Name")
+        self.procedures_tree.heading("Name", text="Tip Lucrare Name")
         self.procedures_tree.heading("Color", text="Color")
         self.procedures_tree.column("Name", width=200)
         self.procedures_tree.column("Color", width=100)
@@ -171,7 +171,7 @@ class SettingsFrame(Frame):
         proc_scrollbar.pack(side="right", fill="y")
         
         # Delete button
-        ttk.Button(list_frame, text="🗑️ Delete Selected Procedure", 
+        ttk.Button(list_frame, text="🗑️ Delete Selected Tip Lucrare", 
                   command=self.delete_procedure).pack(pady=10)
     
     def _create_doctors_section(self, parent):
@@ -311,37 +311,37 @@ class SettingsFrame(Frame):
         self.selected_color_display.config(bg=color)
     
     def add_procedure(self):
-        """Add new medical procedure"""
+        """Add new tip lucrare"""
         procedure_name = self.procedure_entry.get().strip()
         color = self.selected_color.get()
         
         if not procedure_name:
-            self.message_label.config(text="❌ Please enter a procedure name", fg=COLORS['DANGER'])
+            self.message_label.config(text="❌ Please enter a tip lucrare name", fg=COLORS['DANGER'])
             return
         
         if MedicalProcedure.create(procedure_name, color):
             self.procedure_entry.delete(0, END)
             self.select_color(PROCEDURE_COLORS[0])  # Reset to first color
-            self.message_label.config(text="✅ Procedure added successfully!", fg=COLORS['SUCCESS'])
+            self.message_label.config(text="✅ Tip Lucrare added successfully!", fg=COLORS['SUCCESS'])
             self.load_procedures()
         else:
-            self.message_label.config(text="❌ This procedure already exists", fg=COLORS['DANGER'])
+            self.message_label.config(text="❌ This tip lucrare already exists", fg=COLORS['DANGER'])
     
     def delete_procedure(self):
-        """Delete selected procedure"""
+        """Delete selected tip lucrare"""
         selection = self.procedures_tree.selection()
         if not selection:
-            self.message_label.config(text="❌ Please select a procedure to delete", fg=COLORS['DANGER'])
+            self.message_label.config(text="❌ Please select a tip lucrare to delete", fg=COLORS['DANGER'])
             return
         
         procedure_name = self.procedures_tree.item(selection[0], 'values')[0]
         
         if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete '{procedure_name}'?"):
             if MedicalProcedure.delete(procedure_name):
-                self.message_label.config(text="✅ Procedure deleted successfully!", fg=COLORS['SUCCESS'])
+                self.message_label.config(text="✅ Tip Lucrare deleted successfully!", fg=COLORS['SUCCESS'])
                 self.load_procedures()
             else:
-                self.message_label.config(text="❌ Failed to delete procedure", fg=COLORS['DANGER'])
+                self.message_label.config(text="❌ Failed to delete tip lucrare", fg=COLORS['DANGER'])
     
     def add_doctor(self):
         """Add new referral doctor"""
@@ -406,7 +406,7 @@ class SettingsFrame(Frame):
                 self.message_label.config(text="❌ Failed to delete centre", fg=COLORS['DANGER'])
     
     def load_procedures(self):
-        """Load and display current procedures"""
+        """Load and display current tip lucrare"""
         # Clear existing data
         for item in self.procedures_tree.get_children():
             self.procedures_tree.delete(item)

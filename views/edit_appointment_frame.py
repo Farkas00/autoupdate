@@ -95,9 +95,9 @@ class EditAppointmentFrame(Frame):
     
     def _create_left_column_fields(self, parent, field_style):
         """Create left column form fields"""
-        # Dentist field - dropdown
-        Label(parent, text="Dentist:", **field_style).pack(anchor="w", pady=(0, 3))
-        self.dentist_combo = ttk.Combobox(parent, width=27, values=["dentist1", "dentist2", "admin"], 
+        # Technician field - dropdown
+        Label(parent, text="Technician:", **field_style).pack(anchor="w", pady=(0, 3))
+        self.dentist_combo = ttk.Combobox(parent, width=27, values=["Andreea", "Adela", "Stefan"], 
                                          state="readonly", font=FONTS['SMALL'])
         self.dentist_combo.pack(pady=(0, 10))
         
@@ -124,8 +124,8 @@ class EditAppointmentFrame(Frame):
         self.time_entry.pack(side="left", padx=(0, 5))
         ttk.Button(time_input_frame, text="🕐", width=3, command=self.pick_time).pack(side="left")
         
-        # Medical Procedure
-        Label(parent, text="Medical Procedure:", **field_style).pack(anchor="w", pady=(0, 3))
+        # Tip Lucrare
+        Label(parent, text="Tip Lucrare:", **field_style).pack(anchor="w", pady=(0, 3))
         self.intervention_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.intervention_combo.pack(pady=(0, 10))
     
@@ -185,7 +185,7 @@ class EditAppointmentFrame(Frame):
             self.time_entry.insert(0, picker.result)
     
     def load_medical_procedures(self):
-        """Load medical procedures from database"""
+        """Load tip lucrare from database"""
         procedures = MedicalProcedure.get_names()
         self.intervention_combo['values'] = procedures
     

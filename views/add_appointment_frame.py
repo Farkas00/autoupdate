@@ -95,12 +95,12 @@ class AddAppointmentFrame(Frame):
     
     def _create_left_column_fields(self, parent, field_style):
         """Create left column form fields"""
-        # Dentist field - dropdown
-        Label(parent, text="Dentist:", **field_style).pack(anchor="w", pady=(0, 3))
+        # Technician field - dropdown
+        Label(parent, text="Technician:", **field_style).pack(anchor="w", pady=(0, 3))
         self.dentist_combo = ttk.Combobox(parent, width=27, values=["Andreea", "Adela", "Stefan"], 
                                          state="readonly", font=FONTS['SMALL'])
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
-            if self.controller.current_user['role'] == 'dentist':
+            if self.controller.current_user['role'] == 'tehnician':
                 self.dentist_combo.set(self.controller.current_user['username'])
         self.dentist_combo.pack(pady=(0, 10))
         
@@ -127,8 +127,8 @@ class AddAppointmentFrame(Frame):
         self.time_entry.pack(side="left", padx=(0, 5))
         ttk.Button(time_input_frame, text="🕐", width=3, command=self.pick_time).pack(side="left")
         
-        # Medical Procedure
-        Label(parent, text="Medical Procedure:", **field_style).pack(anchor="w", pady=(0, 3))
+        # Tip Lucrare
+        Label(parent, text="Tip Lucrare:", **field_style).pack(anchor="w", pady=(0, 3))
         self.intervention_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.intervention_combo.pack(pady=(0, 10))
     
@@ -189,7 +189,7 @@ class AddAppointmentFrame(Frame):
             self.time_entry.insert(0, picker.result)
     
     def load_medical_procedures(self):
-        """Load medical procedures from database"""
+        """Load tip lucrare from database"""
         procedures = MedicalProcedure.get_names()
         self.intervention_combo['values'] = procedures
     
@@ -240,10 +240,10 @@ class AddAppointmentFrame(Frame):
             self.message_label.config(text="❌ Failed to save appointment", fg=COLORS['DANGER'])
     
     def clear_form(self):
-        """Clear all form fields except dentist for dentist users"""
+        """Clear all form fields except technician for technician users"""
         if not (hasattr(self.controller, 'current_user') and 
                 self.controller.current_user and 
-                self.controller.current_user['role'] == 'dentist'):
+                self.controller.current_user['role'] == 'tehnician'):
             self.dentist_combo.set("")
         
         self.patient_entry.delete(0, END)

@@ -65,7 +65,7 @@ class ReportsFrame(Frame):
         report_buttons = [
             ("💰 Monthly Revenue", self.show_monthly_revenue, COLORS['SUCCESS']),
             ("👨‍⚕️ Technician Statistics", self.show_dentist_stats, COLORS['PRIMARY']),
-            ("🦷 Popular Procedures", self.show_popular_procedures, COLORS['SECONDARY']),
+            ("🦷 Popular Tip Lucrare", self.show_popular_procedures, COLORS['SECONDARY']),
             ("💳 Payment Status", self.show_payment_status, COLORS['DANGER'])
         ]
         
@@ -90,17 +90,26 @@ class ReportsFrame(Frame):
         Label(self.display_frame, text="💰 Monthly Revenue Report", 
               font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['SUCCESS']).pack(pady=(0, 20))
         
-        # Doctor selection
-        doctor_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
-        doctor_frame.pack(pady=(0, 15))
+        # Controls frame
+        controls_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
+        controls_frame.pack(pady=(0, 15))
         
-        Label(doctor_frame, text="Select Technician:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
-        self.doctor_combo = ttk.Combobox(doctor_frame, values=["All Technicians", "Andreea", "Adela", "Stefan"], 
+        # Technician selection
+        Label(controls_frame, text="Select Technician:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
+        self.technician_combo = ttk.Combobox(controls_frame, values=["All Technicians", "Andreea", "Adela", "Stefan"], 
                                         state="readonly", width=15)
-        self.doctor_combo.set("All Technicians")
+        self.technician_combo.set("All Technicians")
+        self.technician_combo.pack(side="left", padx=5)
+        
+        # Doctor selection (NEW)
+        Label(controls_frame, text="Select Doctor:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=(15, 5))
+        self.doctor_combo = ttk.Combobox(controls_frame, state="readonly", width=15)
         self.doctor_combo.pack(side="left", padx=5)
         
-        ttk.Button(doctor_frame, text="🔄 Update Report", 
+        # Load doctor options
+        self.load_doctor_options()
+        
+        ttk.Button(controls_frame, text="🔄 Update Report", 
                   command=self.update_revenue_report).pack(side="left", padx=10)
         
         # Stats container
@@ -109,8 +118,34 @@ class ReportsFrame(Frame):
         
         self.update_revenue_report()
     
+    def load_doctor_options(self):
+        """Load referral doctor options from database"""
+        try:
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            
+            # Get unique referral doctors from appointments that are not empty
+            cursor.execute("""
+                SELECT DISTINCT COALESCE(d.name, a.referral_doctor) as doctor_name
+                FROM appointments a
+                LEFT JOIN doctors d ON a.referral_doctor = d.name
+                WHERE COALESCE(d.name, a.referral_doctor, '') != ''
+                ORDER BY doctor_name
+            """)
+            
+            doctors = [row[0] for row in cursor.fetchall()]
+            conn.close()
+            
+            self.doctor_combo['values'] = ["All Doctors"] + doctors
+            self.doctor_combo.set("All Doctors")
+            
+        except Exception as e:
+            print(f"Error loading doctors: {e}")
+            self.doctor_combo['values'] = ["All Doctors"]
+            self.doctor_combo.set("All Doctors")
+    
     def update_revenue_report(self):
-        """Update revenue report based on selected doctor"""
+        """Update revenue report based on selected technician and doctor"""
         # Clear previous stats
         for widget in self.stats_container.winfo_children():
             widget.destroy()
@@ -119,30 +154,33 @@ class ReportsFrame(Frame):
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
+            selected_technician = self.technician_combo.get()
             selected_doctor = self.doctor_combo.get()
             current_month = datetime.now().strftime('%m-%Y')
             
-            if selected_doctor == "All Technicians":
-                cursor.execute("""
-                    SELECT 
-                        COUNT(*) as total_appointments,
-                        SUM(CASE WHEN price != '' AND price IS NOT NULL THEN CAST(price AS REAL) ELSE 0 END) as total_revenue,
-                        SUM(CASE WHEN paid = 'Yes' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as paid_revenue,
-                        SUM(CASE WHEN paid = 'No' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as outstanding
-                    FROM appointments 
-                    WHERE date LIKE ?
-                """, (f"%{current_month}",))
-            else:
-                cursor.execute("""
-                    SELECT 
-                        COUNT(*) as total_appointments,
-                        SUM(CASE WHEN price != '' AND price IS NOT NULL THEN CAST(price AS REAL) ELSE 0 END) as total_revenue,
-                        SUM(CASE WHEN paid = 'Yes' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as paid_revenue,
-                        SUM(CASE WHEN paid = 'No' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as outstanding
-                    FROM appointments 
-                    WHERE date LIKE ? AND dentist LIKE ?
-                """, (f"%{current_month}", f"%{selected_doctor}%"))
+            # Build query based on selections
+            base_query = """
+                SELECT 
+                    COUNT(*) as total_appointments,
+                    SUM(CASE WHEN price != '' AND price IS NOT NULL THEN CAST(price AS REAL) ELSE 0 END) as total_revenue,
+                    SUM(CASE WHEN paid = 'Yes' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as paid_revenue,
+                    SUM(CASE WHEN paid = 'No' AND price != '' THEN CAST(price AS REAL) ELSE 0 END) as outstanding
+                FROM appointments a
+                LEFT JOIN doctors d ON a.referral_doctor = d.name
+                WHERE date LIKE ?
+            """
             
+            params = [f"%{current_month}"]
+            
+            if selected_technician != "All Technicians":
+                base_query += " AND a.dentist LIKE ?"
+                params.append(f"%{selected_technician}%")
+            
+            if selected_doctor != "All Doctors":
+                base_query += " AND COALESCE(d.name, a.referral_doctor) LIKE ?"
+                params.append(f"%{selected_doctor}%")
+            
+            cursor.execute(base_query, params)
             result = cursor.fetchone()
             total_appointments, total_revenue, paid_revenue, outstanding = result
             
@@ -171,7 +209,7 @@ class ReportsFrame(Frame):
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def show_dentist_stats(self):
-        """Show dentist statistics"""
+        """Show technician statistics"""
         self.clear_display()
         
         Label(self.display_frame, text="👨‍⚕️ Technician Statistics", 
@@ -214,14 +252,14 @@ class ReportsFrame(Frame):
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.display_frame, text=f"Error loading dentist data: {e}", 
+            Label(self.display_frame, text=f"Error loading technician data: {e}", 
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def show_popular_procedures(self):
-        """Show popular procedures report"""
+        """Show popular tip lucrare report"""
         self.clear_display()
         
-        Label(self.display_frame, text="🦷 Popular Procedures", 
+        Label(self.display_frame, text="🦷 Popular Tip Lucrare", 
               font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['SECONDARY']).pack(pady=(0, 20))
         
         try:
@@ -250,7 +288,7 @@ class ReportsFrame(Frame):
                 row_frame = Frame(chart_frame, bg=COLORS['WHITE'])
                 row_frame.pack(fill="x", pady=5)
                 
-                # Procedure name
+                # Tip Lucrare name
                 Label(row_frame, text=procedure, font=FONTS['SMALL'], 
                      bg=COLORS['WHITE'], width=20, anchor="w").pack(side="left", padx=5)
                 
@@ -267,7 +305,7 @@ class ReportsFrame(Frame):
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.display_frame, text=f"Error loading procedure data: {e}", 
+            Label(self.display_frame, text=f"Error loading tip lucrare data: {e}", 
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def show_payment_status(self):
