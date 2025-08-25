@@ -1,7 +1,7 @@
 """
 Reports and analytics frame for the Dental Clinic Management System
 FIXED: Custom date range dialog with proper OK/Cancel buttons
-FIXED: Added "All" option to Time Period dropdown
+FIXED: intervention options loading and filtering
 """
 
 from tkinter import Frame, Label, Button, Toplevel, simpledialog
@@ -114,6 +114,14 @@ class ReportsFrame(Frame):
         Label(doctor_frame, text="👨‍⚕️ Referral Doctor:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
         self.doctor_combo = ttk.Combobox(doctor_frame, state="readonly", width=12)
         self.doctor_combo.pack()
+
+        #intervention
+        intervention_frame = Frame(row1, bg=COLORS['LIGHT'])
+        intervention_frame.pack(side="left", padx=(0, 20))
+        Label(intervention_frame, text="🦷 intervention:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
+        self.intervention_combo = ttk.Combobox(intervention_frame, state="readonly", width=12)
+        self.intervention_combo.pack()
+
         
         # Period - FIXED: Added "All" option
         period_frame = Frame(row1, bg=COLORS['LIGHT'])
@@ -156,6 +164,7 @@ class ReportsFrame(Frame):
         # Load dropdown options
         self.load_doctor_options()
         self.load_centre_options()
+        self.load_intervention_options()  # Fixed: Now loads interventions correctly
         
         # Initialize date range variables
         self.start_date = None
@@ -379,8 +388,34 @@ class ReportsFrame(Frame):
             self.doctor_combo.set("All")
             
         except Exception as e:
+            print(f"Error loading doctors: {e}")
             self.doctor_combo['values'] = ["All"]
             self.doctor_combo.set("All")
+
+    def load_intervention_options(self):
+        """Load intervention options from database"""
+        try:
+            conn = sqlite3.connect(DATABASE_NAME)
+            cursor = conn.cursor()
+            
+            # Get all unique interventions from the appointments table
+            cursor.execute("""
+                SELECT DISTINCT intervention
+                FROM appointments
+                WHERE intervention IS NOT NULL AND intervention != '' AND TRIM(intervention) != ''
+                ORDER BY intervention
+            """)
+            
+            interventions = [row[0] for row in cursor.fetchall()]
+            conn.close()
+            
+            self.intervention_combo['values'] = ["All"] + interventions
+            self.intervention_combo.set("All")
+            
+        except Exception as e:
+            print(f"Error loading interventions: {e}")
+            self.intervention_combo['values'] = ["All"]
+            self.intervention_combo.set("All")
     
     def load_centre_options(self):
         """Load centre options from database"""
@@ -402,6 +437,7 @@ class ReportsFrame(Frame):
             self.centre_combo.set("All")
             
         except Exception as e:
+            print(f"Error loading centres: {e}")
             self.centre_combo['values'] = ["All"]
             self.centre_combo.set("All")
     
@@ -421,6 +457,7 @@ class ReportsFrame(Frame):
             selected_centre = self.centre_combo.get()
             selected_payment = self.payment_combo.get()
             selected_period = self.period_combo.get()
+            selected_intervention = self.intervention_combo.get()  # Added intervention filter
             
             # Build query
             base_query = """
@@ -479,6 +516,11 @@ class ReportsFrame(Frame):
                 base_query += " AND a.centre LIKE ?"
                 params.append(f"%{selected_centre}%")
             
+            # FIXED: Added intervention filter
+            if selected_intervention != "All":
+                base_query += " AND a.intervention LIKE ?"
+                params.append(f"%{selected_intervention}%")
+            
             if selected_payment == "Paid Only":
                 base_query += " AND a.paid = 'Yes'"
             elif selected_payment == "Unpaid Only":
@@ -496,6 +538,8 @@ class ReportsFrame(Frame):
                 active_filters.append(f"Dr: {selected_doctor}")
             if selected_centre != "All":
                 active_filters.append(f"Centre: {selected_centre}")
+            if selected_intervention != "All":  # Added intervention to active filters
+                active_filters.append(f"intervention: {selected_intervention}")
             if selected_payment != "All":
                 active_filters.append(f"Payment: {selected_payment}")
             

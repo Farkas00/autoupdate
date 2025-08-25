@@ -51,5 +51,5 @@ TIME_SLOTS = [f"{hour:02d}:{minute}"
 # Color options for procedures
 PROCEDURE_COLORS = [
     "#3498db", "#e74c3c", "#2ecc71", "#f39c12", "#9b59b6",
-    "#1abc9c", "#34495e", "#e67e22", "#95a5a6", "#f1c40f"
+    "#1abc9c", "#E7FC5D", "#e67e22", "#95a5a6", "#f1c40f"
 ]

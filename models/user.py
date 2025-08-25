@@ -74,23 +74,23 @@ class User:
             return None
 
     @staticmethod
-    def verify_code(role: str, code_entry: str):
+    def verify_code(username: str, code_entry: str):
         try:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
             cursor.execute("""
-                SELECT code_id, role, code FROM codes 
-                WHERE role = ?
-            """, (role,))
+                SELECT code_id, role, code, username FROM codes 
+                WHERE username = ?
+            """, (username,))
             
             result = cursor.fetchone()
             conn.close()
             
             if result:
-                code_id, role, code = result
+                code_id, role, code, username = result
                 if check_password(code_entry, code):
-                    return role
+                    return username
             
             return None
             

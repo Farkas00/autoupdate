@@ -92,7 +92,7 @@ class ResetPasswordFrame(Frame):
         user = User.verify_user(username)
         if user:
             self.controller.current_user = user.to_dict()
-            if User.verify_code(user.role, code):
+            if User.verify_code(user.username, code):
                 if User.reset_password(username, password):
                     self.good_label.config(text="Password reseted")
             else:

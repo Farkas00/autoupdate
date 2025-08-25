@@ -1,8 +1,8 @@
-#TODO pe dashboard sa apara doar appoinmensturile ramase pe azi, nu toate de azi
-#TODO nu face callul la baza de date pe revenue technician stats
-#TODO trebuie scoase culorile inchise ca nu se vad
+#TODO nu face callul la baza de date pe revenue technician stats - am incercat sa il fac nu am reusit, ideea e ca el merge 
+#TODO dar daca faci un appointment nou spre exemplu si ai ramas pe tabul de tehnician stats, trebuie sa te duci pe tabul de 
+#TODO revenue analysis si apoi iar pe tehnician stats ca sa se updateze
 #TODO nu se vede payment status la reports and analytics
-#TODO la reports and analytics generare raport pentru proceduri
+#TODO nu avem chestie de securitate la new appointments in asa fel incat toate fieldurile sa trebuiasca sa fie completate
 
 
 #TODO FINAL STEIGI

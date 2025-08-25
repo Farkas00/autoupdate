@@ -255,8 +255,19 @@ class Appointment:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            today = datetime.now().strftime('%d-%m-%Y')
-            cursor.execute("SELECT COUNT(*) FROM appointments WHERE date = ?", (today,))
+            now = datetime.now()
+            # Subtract 15 minutes to create the buffer
+            time_threshold = now - timedelta(minutes=15)
+
+            # Format for comparison (assuming your time column stores time as string like "09:30")
+            current_date = now.strftime('%d-%m-%Y')
+            current_time = time_threshold.strftime('%H:%M')
+
+            # Query to get remaining appointments for today
+            cursor.execute("""
+                SELECT COUNT(*) FROM appointments 
+                WHERE date = ? AND time >= ?
+            """, (current_date, current_time))
             count = cursor.fetchone()[0]
             
             conn.close()
