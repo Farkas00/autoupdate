@@ -198,7 +198,7 @@ class ReportsFrame(Frame):
         """FIXED: Custom date range picker with proper OK/Cancel buttons"""
         range_window = Toplevel(self)
         range_window.title("Select Date Range")
-        range_window.geometry("450x400")
+        range_window.geometry("450x420")
         range_window.configure(bg=COLORS['WHITE'])
         range_window.grab_set()
         range_window.resizable(False, False)
@@ -207,7 +207,7 @@ class ReportsFrame(Frame):
         range_window.update_idletasks()
         x = (range_window.winfo_screenwidth() // 2) - (450 // 2)
         y = (range_window.winfo_screenheight() // 2) - (400 // 2)
-        range_window.geometry(f"450x400+{x}+{y}")
+        range_window.geometry(f"450x420+{x}+{y}")
         
         # Title
         Label(range_window, text="📅 Select Date Range", 
