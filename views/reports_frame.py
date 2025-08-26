@@ -659,9 +659,9 @@ class ReportsFrame(Frame):
             for i, (status, count, amount) in enumerate(results):
                 card_color = colors.get(status, COLORS['SECONDARY'])
                 
-                card = Frame(cards_frame, bg=card_color, padx=30, pady=20, width=300)
-                card.pack(side="left", padx=20)
-                card.pack_propagate(False)
+                card = Frame(cards_frame, bg=card_color, padx=30, pady=20)
+                card.pack(side="left", padx=20, fill="y")
+                #card.pack_propagate(False)
                 
                 status_text = "✅ PAID" if status == "Yes" else "❌ UNPAID"
                 Label(card, text=status_text, font=FONTS['SUBHEADING'], 

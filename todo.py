@@ -1,8 +1,9 @@
 #TODO nu face callul la baza de date pe revenue technician stats - am incercat sa il fac nu am reusit, ideea e ca el merge 
 #TODO dar daca faci un appointment nou spre exemplu si ai ramas pe tabul de tehnician stats, trebuie sa te duci pe tabul de 
 #TODO revenue analysis si apoi iar pe tehnician stats ca sa se updateze
-#TODO nu se vede payment status la reports and analytics
 #TODO nu avem chestie de securitate la new appointments in asa fel incat toate fieldurile sa trebuiasca sa fie completate
+
+#TODO nu se vede payment status la reports and analytics -- Done. Butonul view paid/unpaid ar trebui sa te duca la appointments_frame?
 
 
 #TODO FINAL STEIGI
