@@ -1,5 +1,6 @@
 """
 Dashboard frame for the Dental Clinic Management System
+Simple version without external dependencies
 """
 
 from tkinter import Frame, Label
@@ -32,7 +33,7 @@ class DashboardFrame(Frame):
         # Welcome message
         welcome_text = "🏥 Admin Dashboard"
         if hasattr(self.controller, 'current_user') and self.controller.current_user:
-            welcome_text = f"🏥 Welcome, {self.controller.current_user['username']}!"
+            welcome_text = "🏥 Welcome, {}!".format(self.controller.current_user['username'])
         
         Label(header_frame, text=welcome_text, font=FONTS['TITLE'], 
               bg=COLORS['PRIMARY'], fg=COLORS['WHITE']).pack(expand=True)
@@ -56,7 +57,7 @@ class DashboardFrame(Frame):
             ("📅 All Appointments", self.view_all_appointments, COLORS['PRIMARY']),
             ("📊 Reports & Analytics", self.view_reports, COLORS['WARNING']),
             ("⚙️ Settings", self.open_settings, COLORS['SECONDARY']),
-            ("Backup", self.open_backup, COLORS['WARNING']),
+            ("💾 Backup", self.open_backup, COLORS['INFO']),
             ("🚪 Logout", lambda: self.controller.show_frame("LoginFrame"), COLORS['DANGER'])
         ]
         
@@ -88,7 +89,8 @@ class DashboardFrame(Frame):
             COLORS['SECONDARY']: "#8e44ad",
             "#27ae60": "#229954",
             COLORS['WARNING']: "#e67e22",
-            COLORS['DANGER']: "#c0392b"
+            COLORS['DANGER']: "#c0392b",
+            COLORS['SUCCESS']: "#229954"
         }
         
         def on_enter(event):
@@ -109,9 +111,14 @@ class DashboardFrame(Frame):
         today_count = Appointment.get_today_count()
         current_time = datetime.now()
         
-        info_text = (f"📅 Appointments left today: {today_count} | "
-                    f"📆 {current_time.strftime('%A, %B %d, %Y')} | "
-                    f"🕐 {current_time.strftime('%H:%M')}")
+        info_text = ("📅 Appointments left today: {} | "
+                    "📆 {} | "
+                    "🕐 {} | "
+                    "📱 Version: 1.0.0").format(
+                        today_count,
+                        current_time.strftime('%A, %B %d, %Y'),
+                        current_time.strftime('%H:%M')
+                    )
         
         Label(self.today_info_frame, text=info_text, font=FONTS['SUBHEADING'],
               bg=COLORS['LIGHT'], fg=COLORS['DARK']).pack()

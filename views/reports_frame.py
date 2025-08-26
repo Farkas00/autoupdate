@@ -2,6 +2,7 @@
 Reports and analytics frame for the Dental Clinic Management System
 FIXED: Custom date range dialog with proper OK/Cancel buttons
 FIXED: intervention options loading and filtering
+FIXED: Technician stats method properly inside class
 """
 
 from tkinter import Frame, Label, Button, Toplevel, simpledialog
@@ -207,7 +208,7 @@ class ReportsFrame(Frame):
         range_window.update_idletasks()
         x = (range_window.winfo_screenwidth() // 2) - (450 // 2)
         y = (range_window.winfo_screenheight() // 2) - (400 // 2)
-        range_window.geometry(f"450x420+{x}+{y}")
+        range_window.geometry("450x420+{}+{}".format(x, y))
         
         # Title
         Label(range_window, text="📅 Select Date Range", 
@@ -388,7 +389,7 @@ class ReportsFrame(Frame):
             self.doctor_combo.set("All")
             
         except Exception as e:
-            print(f"Error loading doctors: {e}")
+            print("Error loading doctors: {}".format(e))
             self.doctor_combo['values'] = ["All"]
             self.doctor_combo.set("All")
 
@@ -413,7 +414,7 @@ class ReportsFrame(Frame):
             self.intervention_combo.set("All")
             
         except Exception as e:
-            print(f"Error loading interventions: {e}")
+            print("Error loading interventions: {}".format(e))
             self.intervention_combo['values'] = ["All"]
             self.intervention_combo.set("All")
     
@@ -437,7 +438,7 @@ class ReportsFrame(Frame):
             self.centre_combo.set("All")
             
         except Exception as e:
-            print(f"Error loading centres: {e}")
+            print("Error loading centres: {}".format(e))
             self.centre_combo['values'] = ["All"]
             self.centre_combo.set("All")
     
@@ -496,30 +497,30 @@ class ReportsFrame(Frame):
                     if selected_period == "This Month":
                         current_month = datetime.now().strftime('%m-%Y')
                         base_query += " AND a.date LIKE ?"
-                        params.append(f"%{current_month}")
+                        params.append("%{}".format(current_month))
             elif selected_period == "This Month":
                 current_month = datetime.now().strftime('%m-%Y')
                 base_query += " AND a.date LIKE ?"
-                params.append(f"%{current_month}")
+                params.append("%{}".format(current_month))
             # If "All" is selected, no date filter is applied
             
             # Apply other filters
             if selected_technician != "All":
                 base_query += " AND a.dentist LIKE ?"
-                params.append(f"%{selected_technician}%")
+                params.append("%{}%".format(selected_technician))
             
             if selected_doctor != "All":
                 base_query += " AND COALESCE(d.name, a.referral_doctor) LIKE ?"
-                params.append(f"%{selected_doctor}%")
+                params.append("%{}%".format(selected_doctor))
             
             if selected_centre != "All":
                 base_query += " AND a.centre LIKE ?"
-                params.append(f"%{selected_centre}%")
+                params.append("%{}%".format(selected_centre))
             
             # FIXED: Added intervention filter
             if selected_intervention != "All":
                 base_query += " AND a.intervention LIKE ?"
-                params.append(f"%{selected_intervention}%")
+                params.append("%{}%".format(selected_intervention))
             
             if selected_payment == "Paid Only":
                 base_query += " AND a.paid = 'Yes'"
@@ -533,33 +534,33 @@ class ReportsFrame(Frame):
             # Show active filters (compact)
             active_filters = []
             if selected_technician != "All":
-                active_filters.append(f"Tech: {selected_technician}")
+                active_filters.append("Tech: {}".format(selected_technician))
             if selected_doctor != "All":
-                active_filters.append(f"Dr: {selected_doctor}")
+                active_filters.append("Dr: {}".format(selected_doctor))
             if selected_centre != "All":
-                active_filters.append(f"Centre: {selected_centre}")
+                active_filters.append("Centre: {}".format(selected_centre))
             if selected_intervention != "All":  # Added intervention to active filters
-                active_filters.append(f"intervention: {selected_intervention}")
+                active_filters.append("intervention: {}".format(selected_intervention))
             if selected_payment != "All":
-                active_filters.append(f"Payment: {selected_payment}")
+                active_filters.append("Payment: {}".format(selected_payment))
             
             period_text = selected_period
             if selected_period == "Custom Range" and self.start_date and self.end_date:
-                period_text = f"Custom ({self.start_date} to {self.end_date})"
+                period_text = "Custom ({} to {})".format(self.start_date, self.end_date)
             
             if active_filters:
-                filter_text = f"📅 {period_text} | 🔍 {', '.join(active_filters)}"
+                filter_text = "📅 {} | 🔍 {}".format(period_text, ', '.join(active_filters))
             else:
-                filter_text = f"📅 {period_text} | 🔍 All data"
+                filter_text = "📅 {} | 🔍 All data".format(period_text)
             
             self.filters_info.config(text=filter_text)
             
             # Stats in 2x2 grid - CLEAN design
             stats = [
-                ("Total Appointments", f"{total_appointments or 0}", COLORS['PRIMARY']),
-                ("Total Revenue", f"${total_revenue or 0:.2f}", COLORS['SUCCESS']),
-                ("Paid Revenue", f"${paid_revenue or 0:.2f}", COLORS['INFO']),
-                ("Outstanding", f"${outstanding or 0:.2f}", COLORS['DANGER'])
+                ("Total Appointments", "{}".format(total_appointments or 0), COLORS['PRIMARY']),
+                ("Total Revenue", "${:.2f}".format(total_revenue or 0), COLORS['SUCCESS']),
+                ("Paid Revenue", "${:.2f}".format(paid_revenue or 0), COLORS['INFO']),
+                ("Outstanding", "${:.2f}".format(outstanding or 0), COLORS['DANGER'])
             ]
             
             for i, (label, value, color) in enumerate(stats):
@@ -577,15 +578,35 @@ class ReportsFrame(Frame):
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.stats_container, text=f"❌ Error loading data: {e}", 
+            Label(self.stats_container, text="❌ Error loading data: {}".format(e), 
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def show_dentist_stats(self):
-        """Show technician statistics - CLEAN layout"""
+        """Show technician statistics - CLEAN layout with auto-refresh"""
         self.clear_display()
         
         Label(self.display_frame, text="👨‍⚕️ Technician Statistics", 
               font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['PRIMARY']).pack(pady=(0, 20))
+        
+        # Refresh button
+        refresh_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
+        refresh_frame.pack(pady=(0, 15))
+        
+        ttk.Button(refresh_frame, text="🔄 Refresh Data", 
+                  command=self.refresh_dentist_stats).pack()
+        
+        # Stats container
+        self.dentist_stats_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
+        self.dentist_stats_frame.pack(pady=20, fill="both", expand=True)
+        
+        # Load initial data
+        self.refresh_dentist_stats()
+
+    def refresh_dentist_stats(self):
+        """Refresh technician statistics data"""
+        # Clear existing widgets
+        for widget in self.dentist_stats_frame.winfo_children():
+            widget.destroy()
         
         try:
             conn = sqlite3.connect(DATABASE_NAME)
@@ -594,39 +615,49 @@ class ReportsFrame(Frame):
             cursor.execute("""
                 SELECT dentist, 
                        COUNT(*) as appointment_count,
-                       SUM(CASE WHEN price != '' THEN CAST(price AS REAL) ELSE 0 END) as revenue,
-                       AVG(CASE WHEN price != '' THEN CAST(price AS REAL) ELSE 0 END) as avg_price
+                       SUM(CASE WHEN price != '' AND price IS NOT NULL THEN CAST(price AS REAL) ELSE 0 END) as revenue,
+                       AVG(CASE WHEN price != '' AND price IS NOT NULL THEN CAST(price AS REAL) ELSE 0 END) as avg_price
                 FROM appointments 
+                WHERE dentist IS NOT NULL AND dentist != ''
                 GROUP BY dentist
                 ORDER BY appointment_count DESC
             """)
             
             results = cursor.fetchall()
             
-            # Clean table
-            table_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
-            table_frame.pack(pady=20)
-            
-            headers = ["Technician", "Appointments", "Revenue", "Avg Price"]
-            for i, header in enumerate(headers):
-                Label(table_frame, text=header, font=FONTS['BODY'], 
-                     bg=COLORS['PRIMARY'], fg=COLORS['WHITE'], padx=15, pady=8).grid(row=0, column=i, sticky="ew")
-            
-            for row, (dentist, count, revenue, avg_price) in enumerate(results, 1):
-                bg_color = COLORS['LIGHT'] if row % 2 == 0 else COLORS['WHITE']
-                data = [dentist, str(count), f"${revenue:.2f}", f"${avg_price:.2f}"]
-                for col, value in enumerate(data):
-                    Label(table_frame, text=value, font=FONTS['SMALL'], 
-                         bg=bg_color, padx=15, pady=8).grid(row=row, column=col, sticky="ew")
-            
-            for i in range(len(headers)):
-                table_frame.grid_columnconfigure(i, weight=1)
+            if results:
+                # Clean table
+                table_frame = Frame(self.dentist_stats_frame, bg=COLORS['WHITE'])
+                table_frame.pack(pady=20, fill="both", expand=True)
+                
+                headers = ["Technician", "Appointments", "Revenue", "Avg Price"]
+                for i, header in enumerate(headers):
+                    Label(table_frame, text=header, font=FONTS['BODY'], 
+                         bg=COLORS['PRIMARY'], fg=COLORS['WHITE'], padx=15, pady=8).grid(row=0, column=i, sticky="ew")
+                
+                for row, (dentist, count, revenue, avg_price) in enumerate(results, 1):
+                    bg_color = COLORS['LIGHT'] if row % 2 == 0 else COLORS['WHITE']
+                    data = [
+                        dentist or "Unknown", 
+                        str(count), 
+                        "${:.2f}".format(revenue) if revenue else "$0.00", 
+                        "${:.2f}".format(avg_price) if avg_price else "$0.00"
+                    ]
+                    for col, value in enumerate(data):
+                        Label(table_frame, text=value, font=FONTS['SMALL'], 
+                             bg=bg_color, padx=15, pady=8).grid(row=row, column=col, sticky="ew")
+                
+                for i in range(len(headers)):
+                    table_frame.grid_columnconfigure(i, weight=1)
+            else:
+                Label(self.dentist_stats_frame, text="No technician data available", 
+                      font=FONTS['BODY'], bg=COLORS['WHITE'], fg=COLORS['SECONDARY']).pack(pady=20)
             
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.display_frame, text=f"❌ Error loading data: {e}", 
-                  fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
+            Label(self.dentist_stats_frame, text="❌ Error loading data: {}".format(e), 
+                  fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack(pady=20)
     
     def show_payment_status(self):
         """Show payment status report - CLEAN layout"""
@@ -661,30 +692,29 @@ class ReportsFrame(Frame):
                 
                 card = Frame(cards_frame, bg=card_color, padx=30, pady=20)
                 card.pack(side="left", padx=20, fill="y")
-                #card.pack_propagate(False)
                 
                 status_text = "✅ PAID" if status == "Yes" else "❌ UNPAID"
                 Label(card, text=status_text, font=FONTS['SUBHEADING'], 
                      bg=card_color, fg=COLORS['WHITE']).pack()
                 
-                Label(card, text=f"{count} appointments", font=FONTS['BODY'], 
+                Label(card, text="{} appointments".format(count), font=FONTS['BODY'], 
                      bg=card_color, fg=COLORS['WHITE']).pack()
                      
-                Label(card, text=f"${amount:.2f}", font=FONTS['HEADING'], 
+                Label(card, text="${:.2f}".format(amount), font=FONTS['HEADING'], 
                      bg=card_color, fg=COLORS['WHITE']).pack()
                 
                 # Action button
-                btn_text = f"View {'Paid' if status == 'Yes' else 'Unpaid'}"
+                btn_text = "View {}".format('Paid' if status == 'Yes' else 'Unpaid')
                 ttk.Button(card, text=btn_text, 
                           command=lambda s=status: self.view_payment_appointments(s)).pack(pady=(10, 0))
             
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.display_frame, text=f"❌ Error loading data: {e}", 
+            Label(self.display_frame, text="❌ Error loading data: {}".format(e), 
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def view_payment_appointments(self, payment_status):
         """View appointments filtered by payment status"""
-        self.controller.appointment_filter = f"payment_{payment_status}"
+        self.controller.appointment_filter = "payment_{}".format(payment_status)
         self.controller.show_frame("AppointmentsFrame")
