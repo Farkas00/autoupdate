@@ -56,6 +56,7 @@ class DashboardFrame(Frame):
             ("📅 All Appointments", self.view_all_appointments, COLORS['PRIMARY']),
             ("📊 Reports & Analytics", self.view_reports, COLORS['WARNING']),
             ("⚙️ Settings", self.open_settings, COLORS['SECONDARY']),
+            ("Backup", self.open_backup, COLORS['WARNING']),
             ("🚪 Logout", lambda: self.controller.show_frame("LoginFrame"), COLORS['DANGER'])
         ]
         
@@ -136,3 +137,6 @@ class DashboardFrame(Frame):
     def open_settings(self):
         """Open settings"""
         self.controller.show_frame("SettingsFrame")
+
+    def open_backup(self):
+        self.controller.show_frame("BackupFrame")

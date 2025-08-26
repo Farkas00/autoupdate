@@ -219,7 +219,7 @@ class AddAppointmentFrame(Frame):
         attendance = "pending"  # Default attendance for new appointments
         
         # Validate required fields
-        if not all([dentist, patient, date, time, intervention]):
+        if not all([dentist, patient, date, time, intervention, price, centre]):
             self.message_label.config(text="Please fill in all required fields", fg=COLORS['DANGER'])
             return
         
