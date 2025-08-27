@@ -9,6 +9,7 @@ from components.time_picker import TimePickerDialog
 from models.appointment import Appointment
 from models.procedure import MedicalProcedure
 from models.doctor import Doctor
+from models.color import Color
 from models.centre import MedicalCentre
 from utils.constants import COLORS, FONTS
 from datetime import datetime
@@ -52,6 +53,7 @@ class EditAppointmentFrame(Frame):
         # Load all dropdowns
         self.load_medical_procedures()
         self.load_doctors()
+        self.load_colors()
         self.load_centres()
     
     def _create_header(self, parent):
@@ -128,6 +130,11 @@ class EditAppointmentFrame(Frame):
         Label(parent, text="Tip Lucrare:", **field_style).pack(anchor="w", pady=(0, 3))
         self.intervention_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.intervention_combo.pack(pady=(0, 10))
+
+        # Colors
+        Label(parent, text="Culoare:", **field_style).pack(anchor="w", pady=(0, 3))
+        self.colors_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
+        self.colors_combo.pack(pady=(0, 10))
     
     def _create_right_column_fields(self, parent, field_style):
         """Create right column form fields"""
@@ -193,6 +200,10 @@ class EditAppointmentFrame(Frame):
         """Load referral doctors from database"""
         doctors = Doctor.get_names()
         self.referral_doctor_combo['values'] = doctors
+
+    def load_colors(self):
+        colors = Color.get_names()
+        self.colors_combo['values'] = colors
     
     def load_centres(self):
         """Load medical centres from database"""
@@ -204,6 +215,7 @@ class EditAppointmentFrame(Frame):
         super().tkraise(aboveThis)
         self.load_medical_procedures()
         self.load_doctors()
+        self.load_colors()
         self.load_centres()
         if hasattr(self.controller, 'edit_appointment_data'):
             self._populate_form()

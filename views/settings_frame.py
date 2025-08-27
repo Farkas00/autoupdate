@@ -5,6 +5,7 @@ Settings frame for the Dental Clinic Management System
 from tkinter import Frame, Label, LabelFrame, StringVar, messagebox, END
 from tkinter import ttk
 from models.procedure import MedicalProcedure
+from models.color import Color
 from models.doctor import Doctor
 from models.centre import MedicalCentre
 from utils.constants import COLORS, FONTS, PROCEDURE_COLORS
@@ -38,6 +39,11 @@ class SettingsFrame(Frame):
         procedures_tab = Frame(notebook, bg=COLORS['WHITE'])
         notebook.add(procedures_tab, text="🦷 Tip Lucrare")
         self._create_procedures_section(procedures_tab)
+
+        # Culori tab
+        colors_tab = Frame(notebook, bg=COLORS['WHITE'])
+        notebook.add(colors_tab, text="🎨 Culori")
+        self._create_colors_section(colors_tab)
         
         # Doctors tab
         doctors_tab = Frame(notebook, bg=COLORS['WHITE'])
@@ -56,6 +62,7 @@ class SettingsFrame(Frame):
         
         # Initialize
         self.load_procedures()
+        self.load_colors()
         self.load_doctors()
         self.load_centres()
     
@@ -85,6 +92,18 @@ class SettingsFrame(Frame):
         
         # Current tip lucrare list
         self._create_procedures_list(procedures_section)
+
+    def _create_colors_section(self, parent):
+        """Create colors management section"""
+        colors_section = LabelFrame(parent, text="🎨 Colors Management", 
+                                   font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], padx=20, pady=20)
+        colors_section.pack(fill="both", expand=True, pady=(0, 20))
+        
+        # Add new color frame
+        self._create_add_color_frame(colors_section)
+        
+        # Current colors list
+        self._create_colors_list(colors_section)
     
     def _create_add_procedure_frame(self, parent):
         """Create add new tip lucrare form"""
@@ -142,6 +161,55 @@ class SettingsFrame(Frame):
         
         # Initialize selection
         self.select_color(PROCEDURE_COLORS[0])
+    
+    def _create_add_color_frame(self, parent):
+        """Create add new color form"""
+        add_frame = Frame(parent, bg=COLORS['WHITE'])
+        add_frame.pack(fill="x", pady=(0, 20))
+        
+        Label(add_frame, text="Add New Color:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 5))
+        
+        input_frame = Frame(add_frame, bg=COLORS['WHITE'])
+        input_frame.pack(fill="x")
+        
+        # Color name input
+        Label(input_frame, text="Color Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
+        self.color_entry = ttk.Entry(input_frame, width=25, font=FONTS['SMALL'])
+        self.color_entry.pack(side="left", padx=(0, 20))
+        
+        # Add button
+        ttk.Button(input_frame, text="➕ Add Color", 
+                  command=self.add_color).pack(side="left", padx=10)
+    
+    def _create_colors_list(self, parent):
+        """Create current colors list"""
+        list_frame = Frame(parent, bg=COLORS['WHITE'])
+        list_frame.pack(fill="both", expand=True)
+        
+        Label(list_frame, text="Current Colors:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 10))
+        
+        # Colors table
+        colors_table_frame = Frame(list_frame, bg=COLORS['WHITE'])
+        colors_table_frame.pack(fill="both", expand=True)
+        
+        columns = ("Color Name",)
+        self.colors_tree = ttk.Treeview(colors_table_frame, columns=columns, show="headings", 
+                                       height=8, style="Modern.Treeview")
+        
+        self.colors_tree.heading("Color Name", text="Color Name")
+        self.colors_tree.column("Color Name", width=200)
+        
+        color_scrollbar = ttk.Scrollbar(colors_table_frame, orient="vertical", command=self.colors_tree.yview)
+        self.colors_tree.configure(yscrollcommand=color_scrollbar.set)
+        
+        self.colors_tree.pack(side="left", fill="both", expand=True)
+        color_scrollbar.pack(side="right", fill="y")
+        
+        # Delete button
+        ttk.Button(list_frame, text="🗑️ Delete Selected Color", 
+                  command=self.delete_color).pack(pady=10)
     
     def _create_procedures_list(self, parent):
         """Create current tip lucrare list"""
@@ -327,6 +395,21 @@ class SettingsFrame(Frame):
         else:
             self.message_label.config(text="❌ This tip lucrare already exists", fg=COLORS['DANGER'])
     
+    def add_color(self):
+        """Add new color"""
+        color_name = self.color_entry.get().strip()
+        
+        if not color_name:
+            self.message_label.config(text="❌ Please enter a color name", fg=COLORS['DANGER'])
+            return
+        
+        if Color.create(color_name):
+            self.color_entry.delete(0, END)
+            self.message_label.config(text="✅ Color added successfully!", fg=COLORS['SUCCESS'])
+            self.load_colors()
+        else:
+            self.message_label.config(text="❌ This color already exists", fg=COLORS['DANGER'])
+    
     def delete_procedure(self):
         """Delete selected tip lucrare"""
         selection = self.procedures_tree.selection()
@@ -342,6 +425,22 @@ class SettingsFrame(Frame):
                 self.load_procedures()
             else:
                 self.message_label.config(text="❌ Failed to delete tip lucrare", fg=COLORS['DANGER'])
+    
+    def delete_color(self):
+        """Delete selected color"""
+        selection = self.colors_tree.selection()
+        if not selection:
+            self.message_label.config(text="❌ Please select a color to delete", fg=COLORS['DANGER'])
+            return
+        
+        color_name = self.colors_tree.item(selection[0], 'values')[0]
+        
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete color '{color_name}'?"):
+            if Color.delete(color_name):
+                self.message_label.config(text="✅ Color deleted successfully!", fg=COLORS['SUCCESS'])
+                self.load_colors()
+            else:
+                self.message_label.config(text="❌ Failed to delete color", fg=COLORS['DANGER'])
     
     def add_doctor(self):
         """Add new referral doctor"""
@@ -418,6 +517,17 @@ class SettingsFrame(Frame):
             # Color the row background
             self.procedures_tree.tag_configure(f"color_{name}", background=color)
             self.procedures_tree.item(item_id, tags=(f"color_{name}",))
+    
+    def load_colors(self):
+        """Load and display current colors"""
+        # Clear existing data
+        for item in self.colors_tree.get_children():
+            self.colors_tree.delete(item)
+        
+        colors = Color.get_all()
+        
+        for (color_name,) in colors:
+            self.colors_tree.insert("", "end", values=(color_name,))
     
     def load_doctors(self):
         """Load and display current doctors"""
