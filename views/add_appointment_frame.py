@@ -222,6 +222,7 @@ class AddAppointmentFrame(Frame):
         date = self.date_entry.get().strip()
         time = self.time_entry.get().strip()
         intervention = self.intervention_combo.get()
+        color = self.colors_combo.get()
         observations = self.observations_entry.get().strip()
         centre = self.centre_combo.get()
         price = self.price_entry.get().strip()
@@ -230,7 +231,7 @@ class AddAppointmentFrame(Frame):
         attendance = "pending"  # Default attendance for new appointments
         
         # Validate required fields
-        if not all([dentist, patient, date, time, intervention, price, centre]):
+        if not all([dentist, patient, date, time, intervention, price, centre, color]):
             self.message_label.config(text="Please fill in all required fields", fg=COLORS['DANGER'])
             return
         
@@ -243,7 +244,7 @@ class AddAppointmentFrame(Frame):
             return
         
         # Create appointment
-        if Appointment.create(date, time, dentist, patient, intervention, 
+        if Appointment.create(date, time, dentist, patient, intervention, color,
                             observations, centre, price, paid, referral_doctor, attendance):
             self.message_label.config(text="✅ Appointment saved successfully!", fg=COLORS['SUCCESS'])
             self.clear_form()
@@ -261,6 +262,7 @@ class AddAppointmentFrame(Frame):
         self.date_entry.delete(0, END)
         self.time_entry.delete(0, END)
         self.intervention_combo.set("")
+        self.colors_combo.set("")
         self.observations_entry.delete(0, END)
         self.centre_combo.set("")
         self.price_entry.delete(0, END)

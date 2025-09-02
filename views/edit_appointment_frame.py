@@ -237,6 +237,8 @@ class EditAppointmentFrame(Frame):
         
         self.intervention_combo.set(data.get('intervention', ''))
         
+        self.colors_combo.set(data.get('color', ''))
+        
         self.observations_entry.delete(0, END)
         self.observations_entry.insert(0, data.get('observations', ''))
         
@@ -263,6 +265,7 @@ class EditAppointmentFrame(Frame):
         date = self.date_entry.get().strip()
         time = self.time_entry.get().strip()
         intervention = self.intervention_combo.get()
+        color = self.colors_combo.get()
         observations = self.observations_entry.get().strip()
         centre = self.centre_combo.get()
         price = self.price_entry.get().strip()
@@ -271,7 +274,7 @@ class EditAppointmentFrame(Frame):
         attendance = self.controller.edit_appointment_data.get('attendance', 'pending')  # Keep existing attendance
         
         # Validate required fields
-        if not all([dentist, patient, date, time, intervention, price, centre]):
+        if not all([dentist, patient, date, time, intervention, price, centre, color]):
             self.message_label.config(text="Please fill in all required fields", fg=COLORS['DANGER'])
             return
         
@@ -284,7 +287,7 @@ class EditAppointmentFrame(Frame):
             return
         
         # Update appointment
-        if Appointment.update(appointment_id, date, time, dentist, patient, intervention,
+        if Appointment.update(appointment_id, date, time, dentist, patient, intervention, color,
                             observations, centre, price, paid, referral_doctor, attendance):
             self.message_label.config(text="✅ Appointment updated successfully!", fg=COLORS['SUCCESS'])
         else:

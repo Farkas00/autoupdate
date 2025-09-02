@@ -128,7 +128,7 @@ class AppointmentsFrame(Frame):
                        fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'], rowheight=25)
         style.configure("Modern.Treeview.Heading", font=FONTS['BODY'])
         
-        columns = ("ID", "Date", "Time", "Technician", "Patient", "Tip Lucrare", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
+        columns = ("ID", "Date", "Time", "Technician", "Patient", "Tip Lucrare", "Culoare", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", 
                                 height=15, style="Modern.Treeview")
         
@@ -140,6 +140,7 @@ class AppointmentsFrame(Frame):
             "Technician": ("Technician", 120),
             "Patient": ("Patient", 120),
             "Tip Lucrare": ("Tip Lucrare", 150),
+            "Culoare": ("Culoare", 100),
             "Observations": ("Notes", 200),
             "Centre": ("Centre", 100),
             "Price": ("Price", 80),
@@ -224,8 +225,8 @@ class AppointmentsFrame(Frame):
         # Column index mapping
         col_indices = {
             "ID": 0, "Date": 1, "Time": 2, "Technician": 3, "Patient": 4,
-            "Tip Lucrare": 5, "Observations": 6, "Centre": 7, "Price": 8,
-            "Paid": 9, "Referral Doctor": 10, "Attendance": 11
+            "Tip Lucrare": 5, "Culoare": 6, "Observations": 7, "Centre": 8, "Price": 9,
+            "Paid": 10, "Referral Doctor": 11, "Attendance": 12
         }
         
         col_index = col_indices.get(col, 0)
@@ -562,11 +563,12 @@ class AppointmentsFrame(Frame):
             ("Technician:", values[3] if len(values) > 3 else ""),
             ("Patient:", values[4] if len(values) > 4 else ""),
             ("Tip Lucrare:", values[5] if len(values) > 5 else ""),
-            ("Centre:", values[7] if len(values) > 7 else ""),
-            ("Price:", values[8] if len(values) > 8 else ""),
-            ("Paid:", values[9] if len(values) > 9 else ""),
-            ("Referral Doctor:", values[10] if len(values) > 10 else ""),
-            ("Attendance:", values[11] if len(values) > 11 else "pending")
+            ("Culoare", values[6] if len(values) >6 else ""),
+            ("Centre:", values[8] if len(values) > 8 else ""),
+            ("Price:", values[9] if len(values) > 9 else ""),
+            ("Paid:", values[10] if len(values) > 10 else ""),
+            ("Referral Doctor:", values[11] if len(values) > 11 else ""),
+            ("Attendance:", values[12] if len(values) > 12 else "pending")
         ]
     
         # Create two columns of fields
@@ -608,7 +610,7 @@ class AppointmentsFrame(Frame):
         scrollbar.pack(side="right", fill="y")
     
         # Insert notes text
-        notes_text.insert("1.0", values[6] if len(values) > 6 else "")
+        notes_text.insert("1.0", values[7] if len(values) > 7 else "")
         notes_text.config(state="disabled")  # Make read-only
     
         # Close button

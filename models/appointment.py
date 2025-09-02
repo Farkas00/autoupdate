@@ -45,7 +45,7 @@ class Appointment:
             
             # Base query that joins with doctors table to get actual doctor names
             base_query = """
-                SELECT a.id, a.date, a.time, a.dentist, a.patient, a.intervention, 
+                SELECT a.id, a.date, a.time, a.dentist, a.patient, a.intervention, a.color,
                        a.observations, a.centre, a.price, a.paid, 
                        COALESCE(d.name, a.referral_doctor, '') as referral_doctor_name,
                        a.attendance
@@ -131,7 +131,7 @@ class Appointment:
             return []
     
     @staticmethod
-    def create(date, time, dentist, patient, intervention, observations="", 
+    def create(date, time, dentist, patient, intervention, color, observations="",
                centre="", price="0", paid="No", referral_doctor="", attendance="pending"):
         """
         Create a new appointment
@@ -150,11 +150,11 @@ class Appointment:
             
             # Insert appointment
             cursor.execute("""
-                INSERT INTO appointments (date, time, dentist, patient, intervention, 
+                INSERT INTO appointments (date, time, dentist, patient, intervention, color,
                                         observations, centre, price, paid, procedure_color, 
                                         referral_doctor, attendance)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (date, time, dentist, patient, intervention, observations,
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (date, time, dentist, patient, intervention, color, observations,
                   centre, price or 0, paid, procedure_color, referral_doctor, attendance))
             
             # Add patient if not exists
@@ -171,7 +171,7 @@ class Appointment:
             return False
     
     @staticmethod
-    def update(appointment_id, date, time, dentist, patient, intervention, 
+    def update(appointment_id, date, time, dentist, patient, intervention, color,
                observations="", centre="", price="0", paid="No", referral_doctor="", 
                attendance="pending"):
         """
@@ -191,11 +191,11 @@ class Appointment:
             
             # Update appointment
             cursor.execute("""
-                UPDATE appointments SET date=?, time=?, dentist=?, patient=?, intervention=?, 
+                UPDATE appointments SET date=?, time=?, dentist=?, patient=?, intervention=?, color=?,
                 observations=?, centre=?, price=?, paid=?, procedure_color=?, 
                 referral_doctor=?, attendance=?
                 WHERE id=?
-            """, (date, time, dentist, patient, intervention, observations,
+            """, (date, time, dentist, patient, intervention, color, observations,
                   centre, price or 0, paid, procedure_color, referral_doctor, 
                   attendance, appointment_id))
             
