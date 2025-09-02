@@ -29,6 +29,9 @@ class BackupFrame(Frame):
         
         self._setup_ui()
         self._load_backup_history()
+        
+        # Load previously saved backup path
+        self._load_saved_path()
     
     def _setup_ui(self):
         """Setup the user interface"""
@@ -336,11 +339,39 @@ class BackupFrame(Frame):
         
         threading.Thread(target=backup_thread, daemon=True).start()
     
+    def _load_saved_path(self):
+        """Load previously saved backup path"""
+        try:
+            if os.path.exists('backup_settings.txt'):
+                with open('backup_settings.txt', 'r') as f:
+                    saved_path = f.read().strip()
+                    if saved_path and os.path.exists(saved_path):
+                        self.selected_path = saved_path
+                        self.path_var.set(saved_path)
+                        self.backup_btn.config(state="normal")
+                        self.status_var.set("Previously used path loaded.")
+                        return True
+        except Exception as e:
+            print(f"Error loading saved path: {e}")
+        return False
+
+    def _save_backup_path(self, path):
+        """Save backup path for future use"""
+        try:
+            with open('backup_settings.txt', 'w') as f:
+                f.write(path)
+        except Exception as e:
+            print(f"Error saving backup path: {e}")
+
     def select_backup_path(self):
         """Open file dialog to select backup destination"""
+        # Start from previously saved path if available
+        initial_dir = self.selected_path if self.selected_path and os.path.exists(self.selected_path) else None
+        
         selected_dir = filedialog.askdirectory(
             title="Select Backup Destination Folder",
-            mustexist=True
+            mustexist=True,
+            initialdir=initial_dir
         )
         
         if selected_dir:
@@ -348,6 +379,9 @@ class BackupFrame(Frame):
             self.path_var.set(selected_dir)
             self.backup_btn.config(state="normal")
             self.status_var.set("Path selected. Ready to create backup.")
+            
+            # Save the path for future use
+            self._save_backup_path(selected_dir)
         else:
             self.status_var.set("No path selected.")
     

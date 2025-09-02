@@ -1,5 +1,4 @@
-#TODO trebuie modificat si edit appointment ca sa ia din baza de date si culoarea si cand editeaza sa editeze si culoarea
-#TODO sa selecteze doar o data path-ul pentru backup(sa ramana salvat)
+#TODO sa selecteze doar o data path-ul pentru backup(sa ramana salvat) - facut dar salveaza path-ul in backup_settings.txt
 #TODO fisierul txt al istoricul backupului bazei de date sa raman in db cumva
 
 

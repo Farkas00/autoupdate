@@ -669,12 +669,13 @@ class AppointmentsFrame(Frame):
             'dentist': values[3] if len(values) > 3 else "",
             'patient': values[4] if len(values) > 4 else "",
             'intervention': values[5] if len(values) > 5 else "",
-            'observations': values[6] if len(values) > 6 else "",
-            'centre': values[7] if len(values) > 7 else "",
-            'price': values[8] if len(values) > 8 else "",
-            'paid': values[9] if len(values) > 9 else "",
-            'referral_doctor': values[10] if len(values) > 10 else "",
-            'attendance': values[11] if len(values) > 11 else "pending"
+            'color': values[6] if len(values) > 6 else "",
+            'observations': values[7] if len(values) > 7 else "",
+            'centre': values[8] if len(values) > 8 else "",
+            'price': values[9] if len(values) > 9 else "",
+            'paid': values[10] if len(values) > 10 else "",
+            'referral_doctor': values[11] if len(values) > 11 else "",
+            'attendance': values[12] if len(values) > 12 else "pending"
         }
         
         self.controller.show_frame("EditAppointmentFrame")
