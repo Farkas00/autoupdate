@@ -1,18 +1,35 @@
 """
 Dashboard frame for the Dental Clinic Management System
-Simple version without external dependencies
+Modified version with integrated auto-update system
 """
 
-from tkinter import Frame, Label
+from tkinter import Frame, Label, messagebox
 from datetime import datetime
 from models.appointment import Appointment
 from utils.constants import COLORS, FONTS
+import threading
+
+# Import update manager
+try:
+    from update_manager import UpdateManager, UpdateDialog
+    UPDATES_AVAILABLE = True
+except ImportError:
+    UPDATES_AVAILABLE = False
+    print("Update system not available - update_manager.py not found")
 
 
 class DashboardFrame(Frame):
     def __init__(self, parent, controller):
         Frame.__init__(self, parent, bg=COLORS['LIGHT'])
         self.controller = controller
+        
+        # Initialize update manager
+        if UPDATES_AVAILABLE:
+            self.update_manager = UpdateManager(
+                current_version="1.0.0",  # UPDATE THIS FOR EACH RELEASE
+                github_repo="Qycsy/Dental-Clinique-Updates",  # REPLACE WITH YOUR GITHUB REPO
+                app_name="DentalClinic"
+            )
         
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
@@ -50,18 +67,37 @@ class DashboardFrame(Frame):
         self._create_action_cards(actions_frame)
         
         self.load_today_info()
+        
+        # Auto-check for updates on startup (only for admin)
+        if (UPDATES_AVAILABLE and 
+            hasattr(self.controller, 'current_user') and 
+            self.controller.current_user and 
+            self.controller.current_user['role'] == 'admin'):
+            # Check for updates in background after 2 seconds
+            self.after(2000, self.auto_check_updates)
     
     def _create_action_cards(self, parent):
         """Create action cards for navigation"""
+        # Base cards - same as before
         cards = [
             ("📅 All Appointments", self.view_all_appointments, COLORS['PRIMARY']),
             ("📊 Reports & Analytics", self.view_reports, COLORS['WARNING']),
             ("⚙️ Settings", self.open_settings, COLORS['SECONDARY']),
             ("💾 Backup", self.open_backup, COLORS['INFO']),
-            ("🚪 Logout", lambda: self.controller.show_frame("LoginFrame"), COLORS['DANGER'])
+            ("🔄 Check for Updates", self.check_for_updates_manual, COLORS['SUCCESS'])
         ]
         
-        # Arrange cards in a grid using Labels for better color support on macOS
+        # Add update card only if updates are available and user is admin
+        #if (UPDATES_AVAILABLE and 
+        #    hasattr(self.controller, 'current_user') and 
+        #    self.controller.current_user and 
+        #    self.controller.current_user['role'] == 'admin'):
+        #    cards.append(("🔄 Check for Updates", self.check_for_updates_manual, COLORS['SUCCESS']))
+        
+        # Add logout
+        cards.append(("🚪 Logout", lambda: self.controller.show_frame("LoginFrame"), COLORS['DANGER']))
+        
+        # Arrange cards in a grid using Labels for better color support
         for i, (text, command, color) in enumerate(cards):
             row = i // 3
             col = i % 3
@@ -113,7 +149,7 @@ class DashboardFrame(Frame):
         
         info_text = ("📅 Appointments left today: {} | "
                     "📆 {} | "
-                    "🕐 {} | "
+                    "🕘 {} | "
                     "📱 Version: 1.0.0").format(
                         today_count,
                         current_time.strftime('%A, %B %d, %Y'),
@@ -122,6 +158,78 @@ class DashboardFrame(Frame):
         
         Label(self.today_info_frame, text=info_text, font=FONTS['SUBHEADING'],
               bg=COLORS['LIGHT'], fg=COLORS['DARK']).pack()
+    
+    def auto_check_updates(self):
+        """Automatically check for updates in background (non-intrusive)"""
+        if not UPDATES_AVAILABLE:
+            return
+        
+        def check_updates_background():
+            try:
+                update_info = self.update_manager.check_for_updates()
+                
+                if update_info.get('available', False):
+                    # Show subtle notification
+                    self.after(0, lambda: self.show_update_notification(update_info))
+                else:
+                    print("No updates available")
+                    
+            except Exception as e:
+                print(f"Background update check failed: {e}")
+        
+        # Run in background thread so it doesn't block the UI
+        threading.Thread(target=check_updates_background, daemon=True).start()
+    
+    def show_update_notification(self, update_info):
+        """Show a subtle update notification"""
+        # Add a small notification to the today info
+        notification_text = f"🆕 Update available: v{update_info['version']} - Click 'Check for Updates' to install"
+        
+        notification_label = Label(self.today_info_frame, text=notification_text, 
+                                 font=FONTS['SMALL'], bg=COLORS['SUCCESS'], 
+                                 fg=COLORS['WHITE'], cursor="hand2", 
+                                 padx=10, pady=5)
+        notification_label.pack(pady=(10, 0))
+        
+        # Make notification clickable
+        notification_label.bind("<Button-1>", lambda e: self.check_for_updates_manual())
+    
+    def check_for_updates_manual(self):
+        """Manual update check triggered by user"""
+        if not UPDATES_AVAILABLE:
+            messagebox.showerror("Error", "Update system not available")
+            return
+        
+        def check_updates_thread():
+            try:
+                # Show checking message
+                self.after(0, lambda: messagebox.showinfo(
+                    "Checking Updates", 
+                    "Checking for updates..."
+                ))
+                
+                update_info = self.update_manager.check_for_updates()
+                
+                if update_info.get('available', False):
+                    # Show update dialog
+                    self.after(0, lambda: UpdateDialog(
+                        self.controller.root, 
+                        self.update_manager
+                    ).show_update_dialog(update_info))
+                else:
+                    self.after(0, lambda: messagebox.showinfo(
+                        "No Updates", 
+                        "You are running the latest version."
+                    ))
+                    
+            except Exception as e:
+                self.after(0, lambda: messagebox.showerror(
+                    "Update Error", 
+                    f"Could not check for updates: {str(e)}"
+                ))
+        
+        # Run in separate thread to avoid freezing UI
+        threading.Thread(target=check_updates_thread, daemon=True).start()
     
     def tkraise(self, aboveThis=None):
         """Override tkraise to refresh data when frame is shown"""

@@ -1,0 +1,3 @@
+([('DentalClinic',
+   '/Users/alexdan/VS Code Projects/Dental-Clinique/dist/DentalClinic',
+   'EXECUTABLE')],)
