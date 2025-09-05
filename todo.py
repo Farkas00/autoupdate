@@ -1,12 +1,11 @@
-#TODO sa selecteze doar o data path-ul pentru backup(sa ramana salvat) - facut dar salveaza path-ul in backup_settings.txt
-#TODO fisierul txt al istoricul backupului bazei de date sa raman in db cumva
-
+#TODO $$$$ Farkas $$$$ 
+# sa dai un pull, dupa python build.py sa vezi daca poti sa instalezi/rulezi applicatia la tine pe WINDOWS 
+# (stergi asta dupa ce ai facut si ne zici cum/daca merge)
 
 #TODO FINAL STEIGI
-#TODO redesign design culori 
-#TODO cum sa ii dam updateuri locale, pe laptopul lui
-#TODO de testat toata aplicatia
+ 
+#TODO de testat toata aplicatia - se intereseaza Alex de testare automata
 #TODO curatare baza de date
-#TODO ne documentam despre backup pe drive/ hard-drive extern - facut intern, trebuie verificat si poate cryptat?
+
+#TODO ? ne documentam despre backup pe drive/ hard-drive extern - facut intern, trebuie verificat si poate cryptat ?
 #TODO de sters fisierul .py care creeaza codurile de resetare parola
-#TODO https://www.color-hex.com/color-palette/37852
