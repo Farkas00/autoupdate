@@ -199,35 +199,37 @@ class DashboardFrame(Frame):
         if not UPDATES_AVAILABLE:
             messagebox.showerror("Error", "Update system not available")
             return
-        
+    
         def check_updates_thread():
             try:
                 # Show checking message
                 self.after(0, lambda: messagebox.showinfo(
-                    "Checking Updates", 
+                    "Checking Updates",
                     "Checking for updates..."
                 ))
-                
+            
                 update_info = self.update_manager.check_for_updates()
-                
+            
                 if update_info.get('available', False):
                     # Show update dialog
                     self.after(0, lambda: UpdateDialog(
-                        self.controller.root, 
+                        self.controller.root,
                         self.update_manager
                     ).show_update_dialog(update_info))
                 else:
                     self.after(0, lambda: messagebox.showinfo(
-                        "No Updates", 
+                        "No Updates",
                         "You are running the latest version."
                     ))
-                    
+                
             except Exception as e:
-                self.after(0, lambda: messagebox.showerror(
-                    "Update Error", 
-                    f"Could not check for updates: {str(e)}"
+                # Capture the error message immediately
+                error_message = f"Could not check for updates: {str(e)}"
+                self.after(0, lambda msg=error_message: messagebox.showerror(
+                    "Update Error",
+                    msg
                 ))
-        
+    
         # Run in separate thread to avoid freezing UI
         threading.Thread(target=check_updates_thread, daemon=True).start()
     
