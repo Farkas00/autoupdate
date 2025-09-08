@@ -12,7 +12,6 @@ a = Analysis(
     runtime_hooks=[],
     excludes=['matplotlib', 'numpy', 'scipy', 'pandas'],
     noarchive=False,
-    optimize=0,
 )
 pyz = PYZ(a.pure)
 
@@ -35,10 +34,4 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-)
-app = BUNDLE(
-    exe,
-    name='DentalClinic.app',
-    icon=None,
-    bundle_identifier=None,
 )

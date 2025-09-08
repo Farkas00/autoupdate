@@ -1,8 +1,8 @@
 """
-Reports and analytics frame for the Dental Clinic Management System
-FIXED: Custom date range dialog with proper OK/Cancel buttons
-FIXED: intervention options loading and filtering
-FIXED: Technician stats method properly inside class
+FIXED Reports and analytics frame for the Dental Clinic Management System
+- Improved responsive layout
+- Better filter organization
+- Cards that fit properly on screen
 """
 
 from tkinter import Frame, Label, Button, Toplevel, simpledialog
@@ -21,60 +21,60 @@ class ReportsFrame(Frame):
         self._setup_ui()
     
     def _setup_ui(self):
-        """Setup the user interface"""
-        # Main container
+        """Setup the user interface with improved layout"""
+        # Main container with scrollable content
         main_container = Frame(self, bg=COLORS['LIGHT'])
-        main_container.pack(fill="both", expand=True, padx=20, pady=20)
+        main_container.pack(fill="both", expand=True, padx=10, pady=10)  # Reduced padding
         
         # Header
         self._create_header(main_container)
         
-        # Single container for everything
-        content_container = Frame(main_container, bg=COLORS['WHITE'], padx=20, pady=20, relief="solid", bd=1)
+        # Content container
+        content_container = Frame(main_container, bg=COLORS['WHITE'], padx=15, pady=15, relief="solid", bd=1)
         content_container.pack(fill="both", expand=True)
         
-        # Report selection buttons (horizontal instead of vertical)
+        # Report selection buttons (more compact)
         self._create_report_buttons(content_container)
         
         # Main display area
         self.display_frame = Frame(content_container, bg=COLORS['WHITE'])
-        self.display_frame.pack(fill="both", expand=True, pady=(20, 0))
+        self.display_frame.pack(fill="both", expand=True, pady=(10, 0))
         
         # Default report
         self.show_monthly_revenue()
     
     def _create_header(self, parent):
         """Create the header section"""
-        header_frame = Frame(parent, bg=COLORS['WARNING'], height=60)
-        header_frame.pack(fill="x", pady=(0, 20))
+        header_frame = Frame(parent, bg=COLORS['WARNING'], height=50)
+        header_frame.pack(fill="x", pady=(0, 10))
         header_frame.pack_propagate(False)
         
         header_content = Frame(header_frame, bg=COLORS['WARNING'])
         header_content.pack(expand=True, fill="both")
         
         Label(header_content, text="📊 Reports & Analytics", 
-              font=FONTS['TITLE'], bg=COLORS['WARNING'], fg=COLORS['WHITE']).pack(side="left", padx=20, pady=15)
+              font=FONTS['HEADING'], bg=COLORS['WARNING'], fg=COLORS['WHITE']).pack(side="left", padx=15, pady=10)
         
         ttk.Button(header_content, text="🔙 Back to Dashboard", 
-                  command=lambda: self.controller.show_frame("DashboardFrame")).pack(side="right", padx=20, pady=10)
+                  command=lambda: self.controller.show_frame("DashboardFrame")).pack(side="right", padx=15, pady=8)
     
     def _create_report_buttons(self, parent):
-        """Create report selection buttons - HORIZONTAL layout"""
+        """Create compact report selection buttons"""
         buttons_frame = Frame(parent, bg=COLORS['WHITE'])
-        buttons_frame.pack(fill="x", pady=(0, 20))
+        buttons_frame.pack(fill="x", pady=(0, 10))
         
         Label(buttons_frame, text="📋 Select Report:", font=FONTS['BODY'], 
-              bg=COLORS['WHITE'], fg=COLORS['DARK']).pack(side="left", padx=(0, 15))
+              bg=COLORS['WHITE'], fg=COLORS['DARK']).pack(side="left", padx=(0, 10))
         
         report_buttons = [
-            ("💰 Revenue Analysis", self.show_monthly_revenue, COLORS['SUCCESS']),
-            ("👨‍⚕️ Technician Stats", self.show_dentist_stats, COLORS['PRIMARY']),
-            ("💳 Payment Status", self.show_payment_status, COLORS['DANGER'])
+            ("💰 Revenue", self.show_monthly_revenue, COLORS['SUCCESS']),
+            ("👨‍⚕️ Technicians", self.show_dentist_stats, COLORS['PRIMARY']),
+            ("💳 Payments", self.show_payment_status, COLORS['DANGER'])
         ]
         
         for text, command, color in report_buttons:
             btn = ttk.Button(buttons_frame, text=text, command=command)
-            btn.pack(side="left", padx=5)
+            btn.pack(side="left", padx=3)
     
     def clear_display(self):
         """Clear current report display"""
@@ -82,52 +82,28 @@ class ReportsFrame(Frame):
             widget.destroy()
     
     def show_monthly_revenue(self):
-        """Show monthly revenue report with CLEAN layout"""
+        """Show monthly revenue report with IMPROVED responsive layout"""
         self.clear_display()
         
         # Title
         title_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
-        title_frame.pack(fill="x", pady=(0, 20))
+        title_frame.pack(fill="x", pady=(0, 15))
         
         Label(title_frame, text="💰 Revenue Analysis", 
-              font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['SUCCESS']).pack()
+              font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], fg=COLORS['SUCCESS']).pack()
         
-        # Filters in a compact, organized layout
-        filters_container = Frame(self.display_frame, bg=COLORS['LIGHT'], padx=15, pady=15, relief="solid", bd=1)
-        filters_container.pack(fill="x", pady=(0, 20))
+        # IMPROVED Filters layout - Stacked in rows instead of one long row
+        filters_container = Frame(self.display_frame, bg=COLORS['LIGHT'], padx=12, pady=12, relief="solid", bd=1)
+        filters_container.pack(fill="x", pady=(0, 15))
         
-        # Row 1: Person filters
+        # Row 1: Main filters (most important)
         row1 = Frame(filters_container, bg=COLORS['LIGHT'])
-        row1.pack(fill="x", pady=5)
+        row1.pack(fill="x", pady=3)
         
-        # Technician
-        tech_frame = Frame(row1, bg=COLORS['LIGHT'])
-        tech_frame.pack(side="left", padx=(0, 20))
-        Label(tech_frame, text="👨‍⚕️ Technician:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
-        self.technician_combo = ttk.Combobox(tech_frame, values=["All", "Andreea", "Adela", "Stefan"], 
-                                        state="readonly", width=12)
-        self.technician_combo.set("All")
-        self.technician_combo.pack()
-        
-        # Doctor
-        doctor_frame = Frame(row1, bg=COLORS['LIGHT'])
-        doctor_frame.pack(side="left", padx=(0, 20))
-        Label(doctor_frame, text="👨‍⚕️ Referral Doctor:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
-        self.doctor_combo = ttk.Combobox(doctor_frame, state="readonly", width=12)
-        self.doctor_combo.pack()
-
-        #intervention
-        intervention_frame = Frame(row1, bg=COLORS['LIGHT'])
-        intervention_frame.pack(side="left", padx=(0, 20))
-        Label(intervention_frame, text="🦷 intervention:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
-        self.intervention_combo = ttk.Combobox(intervention_frame, state="readonly", width=12)
-        self.intervention_combo.pack()
-
-        
-        # Period - FIXED: Added "All" option
+        # Time Period (most important filter)
         period_frame = Frame(row1, bg=COLORS['LIGHT'])
-        period_frame.pack(side="left", padx=(0, 20))
-        Label(period_frame, text="📅 Time Period:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
+        period_frame.pack(side="left", padx=(0, 15))
+        Label(period_frame, text="📅 Period:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
         self.period_combo = ttk.Combobox(period_frame, values=[
             "All", "This Month", "Last Month", "Last 3 Months", "This Year", "Custom Range"
         ], state="readonly", width=12)
@@ -135,54 +111,77 @@ class ReportsFrame(Frame):
         self.period_combo.pack()
         self.period_combo.bind('<<ComboboxSelected>>', self.on_period_change)
         
-        # Row 2: Other filters
-        row2 = Frame(filters_container, bg=COLORS['LIGHT'])
-        row2.pack(fill="x", pady=5)
+        # Technician filter
+        tech_frame = Frame(row1, bg=COLORS['LIGHT'])
+        tech_frame.pack(side="left", padx=(0, 15))
+        Label(tech_frame, text="👨‍⚕️ Technician:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
+        self.technician_combo = ttk.Combobox(tech_frame, values=["All", "Andreea", "Adela", "Stefan"], 
+                                        state="readonly", width=12)
+        self.technician_combo.set("All")
+        self.technician_combo.pack()
         
-        # Centre
-        centre_frame = Frame(row2, bg=COLORS['LIGHT'])
-        centre_frame.pack(side="left", padx=(0, 20))
-        Label(centre_frame, text="🏥 Centre:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
-        self.centre_combo = ttk.Combobox(centre_frame, state="readonly", width=12)
-        self.centre_combo.pack()
-        
-        # Payment Status
-        payment_frame = Frame(row2, bg=COLORS['LIGHT'])
-        payment_frame.pack(side="left", padx=(0, 20))
+        # Payment filter
+        payment_frame = Frame(row1, bg=COLORS['LIGHT'])
+        payment_frame.pack(side="left", padx=(0, 15))
         Label(payment_frame, text="💳 Payment:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
         self.payment_combo = ttk.Combobox(payment_frame, values=["All", "Paid Only", "Unpaid Only"], 
                                          state="readonly", width=12)
         self.payment_combo.set("All")
         self.payment_combo.pack()
         
-        # Update button
-        update_frame = Frame(row2, bg=COLORS['LIGHT'])
-        update_frame.pack(side="left", padx=20)
+        # Update button - prominent position
+        update_frame = Frame(row1, bg=COLORS['LIGHT'])
+        update_frame.pack(side="left", padx=15)
         Label(update_frame, text=" ", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")  # Spacer
-        ttk.Button(update_frame, text="🔄 Update Report", 
-                  command=self.update_revenue_report).pack()
+        update_btn = ttk.Button(update_frame, text="🔄 Update", command=self.update_revenue_report)
+        update_btn.pack()
+        
+        # Row 2: Secondary filters (less frequently used)
+        row2 = Frame(filters_container, bg=COLORS['LIGHT'])
+        row2.pack(fill="x", pady=3)
+        
+        # Doctor filter
+        doctor_frame = Frame(row2, bg=COLORS['LIGHT'])
+        doctor_frame.pack(side="left", padx=(0, 15))
+        Label(doctor_frame, text="👨‍⚕️ Ref. Doctor:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
+        self.doctor_combo = ttk.Combobox(doctor_frame, state="readonly", width=12)
+        self.doctor_combo.pack()
+
+        # Intervention filter
+        intervention_frame = Frame(row2, bg=COLORS['LIGHT'])
+        intervention_frame.pack(side="left", padx=(0, 15))
+        Label(intervention_frame, text="🦷 Procedure:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
+        self.intervention_combo = ttk.Combobox(intervention_frame, state="readonly", width=12)
+        self.intervention_combo.pack()
+
+        # Centre filter
+        centre_frame = Frame(row2, bg=COLORS['LIGHT'])
+        centre_frame.pack(side="left", padx=(0, 15))
+        Label(centre_frame, text="🏥 Centre:", font=FONTS['SMALL'], bg=COLORS['LIGHT']).pack(anchor="w")
+        self.centre_combo = ttk.Combobox(centre_frame, state="readonly", width=12)
+        self.centre_combo.pack()
         
         # Load dropdown options
         self.load_doctor_options()
         self.load_centre_options()
-        self.load_intervention_options()  # Fixed: Now loads interventions correctly
+        self.load_intervention_options()
         
         # Initialize date range variables
         self.start_date = None
         self.end_date = None
         
-        # Results area - ORGANIZED
+        # Results area - IMPROVED layout
         results_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
         results_frame.pack(fill="both", expand=True)
         
-        # Active filters info (compact)
+        # Active filters info (more compact)
         self.filters_info = Label(results_frame, text="", font=FONTS['SMALL'], 
                                  bg=COLORS['WHITE'], fg=COLORS['SECONDARY'])
-        self.filters_info.pack(pady=(0, 15))
+        self.filters_info.pack(pady=(0, 10))
         
-        # Stats cards - 2x2 grid
+        # Stats cards container - FIXED to fit properly
         self.stats_container = Frame(results_frame, bg=COLORS['WHITE'])
-        self.stats_container.pack()
+        self.stats_container.pack(expand=True)  # Center the stats
         
         self.update_revenue_report()
     
@@ -196,31 +195,31 @@ class ReportsFrame(Frame):
             self.calculate_period_dates(selected_period)
     
     def select_date_range(self):
-        """FIXED: Custom date range picker with proper OK/Cancel buttons"""
+        """Custom date range picker with proper OK/Cancel buttons"""
         range_window = Toplevel(self)
         range_window.title("Select Date Range")
-        range_window.geometry("450x420")
+        range_window.geometry("400x350")  # Smaller window
         range_window.configure(bg=COLORS['WHITE'])
         range_window.grab_set()
         range_window.resizable(False, False)
         
         # Center the window
         range_window.update_idletasks()
-        x = (range_window.winfo_screenwidth() // 2) - (450 // 2)
-        y = (range_window.winfo_screenheight() // 2) - (400 // 2)
-        range_window.geometry("450x420+{}+{}".format(x, y))
+        x = (range_window.winfo_screenwidth() // 2) - (400 // 2)
+        y = (range_window.winfo_screenheight() // 2) - (350 // 2)
+        range_window.geometry(f"400x350+{x}+{y}")
         
         # Title
         Label(range_window, text="📅 Select Date Range", 
-              font=FONTS['HEADING'], bg=COLORS['WHITE'], fg=COLORS['PRIMARY']).pack(pady=20)
+              font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], fg=COLORS['PRIMARY']).pack(pady=15)
         
         # Date inputs container
         dates_frame = Frame(range_window, bg=COLORS['WHITE'])
-        dates_frame.pack(pady=20)
+        dates_frame.pack(pady=15)
         
         # From date
         from_frame = Frame(dates_frame, bg=COLORS['WHITE'])
-        from_frame.pack(pady=10)
+        from_frame.pack(pady=8)
         Label(from_frame, text="From:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
         start_entry = ttk.Entry(from_frame, width=15)
         start_entry.pack(side="left", padx=5)
@@ -229,7 +228,7 @@ class ReportsFrame(Frame):
         
         # To date
         to_frame = Frame(dates_frame, bg=COLORS['WHITE'])
-        to_frame.pack(pady=10)
+        to_frame.pack(pady=8)
         Label(to_frame, text="To:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(side="left", padx=5)
         end_entry = ttk.Entry(to_frame, width=15)
         end_entry.pack(side="left", padx=5)
@@ -238,8 +237,8 @@ class ReportsFrame(Frame):
         
         # Quick presets
         presets_frame = Frame(range_window, bg=COLORS['WHITE'])
-        presets_frame.pack(pady=20)
-        Label(presets_frame, text="Quick Presets:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(pady=(0, 10))
+        presets_frame.pack(pady=15)
+        Label(presets_frame, text="Quick Presets:", font=FONTS['BODY'], bg=COLORS['WHITE']).pack(pady=(0, 8))
         
         presets_buttons = Frame(presets_frame, bg=COLORS['WHITE'])
         presets_buttons.pack()
@@ -260,19 +259,18 @@ class ReportsFrame(Frame):
             end_entry.delete(0, 'end')
             end_entry.insert(0, end.strftime("%d-%m-%Y"))
         
-        ttk.Button(presets_buttons, text="Last 30 Days", command=set_last_30).pack(side="left", padx=5)
-        ttk.Button(presets_buttons, text="Last 90 Days", command=set_last_90).pack(side="left", padx=5)
+        ttk.Button(presets_buttons, text="Last 30 Days", command=set_last_30).pack(side="left", padx=3)
+        ttk.Button(presets_buttons, text="Last 90 Days", command=set_last_90).pack(side="left", padx=3)
         
-        # Error message label (initially hidden)
+        # Error message label
         error_label = Label(range_window, text="", fg=COLORS['DANGER'], 
                            bg=COLORS['WHITE'], font=FONTS['SMALL'])
         error_label.pack()
         
-        # FIXED: Proper action buttons
+        # Action buttons
         btn_frame = Frame(range_window, bg=COLORS['WHITE'])
-        btn_frame.pack(pady=30)
+        btn_frame.pack(pady=20)
         
-        # Variable to track if dialog was accepted
         dialog_result = {'accepted': False}
         
         def apply_range():
@@ -283,7 +281,6 @@ class ReportsFrame(Frame):
                 error_label.config(text="❌ Please select both dates")
                 return
             
-            # Validate date format
             try:
                 datetime.strptime(start_date, "%d-%m-%Y")
                 datetime.strptime(end_date, "%d-%m-%Y")
@@ -291,40 +288,25 @@ class ReportsFrame(Frame):
                 error_label.config(text="❌ Invalid date format. Use DD-MM-YYYY")
                 return
             
-            # Clear any error
             error_label.config(text="")
-            
-            # Set the dates
             self.start_date = start_date
             self.end_date = end_date
             dialog_result['accepted'] = True
-            
             range_window.destroy()
         
         def cancel_range():
-            # Reset period combo to previous value (not Custom Range)
             self.period_combo.set("This Month")
             self.calculate_period_dates("This Month")
             dialog_result['accepted'] = False
             range_window.destroy()
         
-        # Styled buttons
-        apply_btn = Button(btn_frame, text="✅ Apply Range", command=apply_range,
-                          bg=COLORS['SUCCESS'], fg=COLORS['WHITE'], 
-                          font=FONTS['BODY'], padx=20, pady=8)
-        apply_btn.pack(side="left", padx=15)
+        ttk.Button(btn_frame, text="✅ Apply", command=apply_range).pack(side="left", padx=8)
+        ttk.Button(btn_frame, text="❌ Cancel", command=cancel_range).pack(side="left", padx=8)
         
-        cancel_btn = Button(btn_frame, text="❌ Cancel", command=cancel_range,
-                           bg=COLORS['DANGER'], fg=COLORS['WHITE'], 
-                           font=FONTS['BODY'], padx=20, pady=8)
-        cancel_btn.pack(side="left", padx=15)
-        
-        # Set focus and key bindings
         start_entry.focus()
         range_window.bind('<Return>', lambda e: apply_range())
         range_window.bind('<Escape>', lambda e: cancel_range())
         
-        # Wait for the window to close, then update report if accepted
         range_window.wait_window()
         
         if dialog_result['accepted']:
@@ -342,7 +324,6 @@ class ReportsFrame(Frame):
     def calculate_period_dates(self, period):
         """Calculate start and end dates for predefined periods"""
         if period == "All":
-            # Clear date filters to show all data
             self.start_date = None
             self.end_date = None
             return
@@ -399,7 +380,6 @@ class ReportsFrame(Frame):
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            # Get all unique interventions from the appointments table
             cursor.execute("""
                 SELECT DISTINCT intervention
                 FROM appointments
@@ -443,7 +423,7 @@ class ReportsFrame(Frame):
             self.centre_combo.set("All")
     
     def update_revenue_report(self):
-        """Update revenue report with CLEAN display"""
+        """Update revenue report with IMPROVED responsive display"""
         # Clear previous stats
         for widget in self.stats_container.winfo_children():
             widget.destroy()
@@ -458,7 +438,7 @@ class ReportsFrame(Frame):
             selected_centre = self.centre_combo.get()
             selected_payment = self.payment_combo.get()
             selected_period = self.period_combo.get()
-            selected_intervention = self.intervention_combo.get()  # Added intervention filter
+            selected_intervention = self.intervention_combo.get()
             
             # Build query
             base_query = """
@@ -474,7 +454,7 @@ class ReportsFrame(Frame):
             
             params = []
             
-            # Date filter - FIXED: Handle "All" option
+            # Date filter
             if selected_period != "All" and hasattr(self, 'start_date') and hasattr(self, 'end_date') and self.start_date and self.end_date:
                 try:
                     start_dt = datetime.strptime(self.start_date, "%d-%m-%Y")
@@ -493,7 +473,6 @@ class ReportsFrame(Frame):
                     """
                     params.extend([start_dt.strftime("%Y-%m-%d"), end_dt.strftime("%Y-%m-%d")])
                 except:
-                    # Fallback for invalid dates
                     if selected_period == "This Month":
                         current_month = datetime.now().strftime('%m-%Y')
                         base_query += " AND a.date LIKE ?"
@@ -502,7 +481,6 @@ class ReportsFrame(Frame):
                 current_month = datetime.now().strftime('%m-%Y')
                 base_query += " AND a.date LIKE ?"
                 params.append("%{}".format(current_month))
-            # If "All" is selected, no date filter is applied
             
             # Apply other filters
             if selected_technician != "All":
@@ -517,7 +495,6 @@ class ReportsFrame(Frame):
                 base_query += " AND a.centre LIKE ?"
                 params.append("%{}%".format(selected_centre))
             
-            # FIXED: Added intervention filter
             if selected_intervention != "All":
                 base_query += " AND a.intervention LIKE ?"
                 params.append("%{}%".format(selected_intervention))
@@ -531,45 +508,46 @@ class ReportsFrame(Frame):
             result = cursor.fetchone()
             total_appointments, total_revenue, paid_revenue, outstanding = result
             
-            # Show active filters (compact)
+            # Show active filters (more compact)
             active_filters = []
             if selected_technician != "All":
-                active_filters.append("Tech: {}".format(selected_technician))
+                active_filters.append(f"Tech: {selected_technician}")
             if selected_doctor != "All":
-                active_filters.append("Dr: {}".format(selected_doctor))
+                active_filters.append(f"Dr: {selected_doctor[:15]}...")  # Truncate long names
             if selected_centre != "All":
-                active_filters.append("Centre: {}".format(selected_centre))
-            if selected_intervention != "All":  # Added intervention to active filters
-                active_filters.append("intervention: {}".format(selected_intervention))
+                active_filters.append(f"Centre: {selected_centre}")
+            if selected_intervention != "All":
+                active_filters.append(f"Proc: {selected_intervention[:15]}...")
             if selected_payment != "All":
-                active_filters.append("Payment: {}".format(selected_payment))
+                active_filters.append(f"Payment: {selected_payment}")
             
             period_text = selected_period
             if selected_period == "Custom Range" and self.start_date and self.end_date:
-                period_text = "Custom ({} to {})".format(self.start_date, self.end_date)
+                period_text = f"Custom ({self.start_date} to {self.end_date})"
             
             if active_filters:
-                filter_text = "📅 {} | 🔍 {}".format(period_text, ', '.join(active_filters))
+                filter_text = f"📅 {period_text} | 🔍 {', '.join(active_filters)}"
             else:
-                filter_text = "📅 {} | 🔍 All data".format(period_text)
+                filter_text = f"📅 {period_text} | 🔍 All data"
             
             self.filters_info.config(text=filter_text)
             
-            # Stats in 2x2 grid - CLEAN design
+            # IMPROVED Stats cards - smaller and responsive
             stats = [
-                ("Total Appointments", "{}".format(total_appointments or 0), COLORS['PRIMARY']),
-                ("Total Revenue", "${:.2f}".format(total_revenue or 0), COLORS['SUCCESS']),
-                ("Paid Revenue", "${:.2f}".format(paid_revenue or 0), COLORS['INFO']),
-                ("Outstanding", "${:.2f}".format(outstanding or 0), COLORS['DANGER'])
+                ("Total Appointments", f"{total_appointments or 0}", COLORS['PRIMARY']),
+                ("Total Revenue", f"${total_revenue or 0:.2f}", COLORS['SUCCESS']),
+                ("Paid Revenue", f"${paid_revenue or 0:.2f}", COLORS['INFO']),
+                ("Outstanding", f"${outstanding or 0:.2f}", COLORS['DANGER'])
             ]
             
+            # Create responsive grid
             for i, (label, value, color) in enumerate(stats):
-                card = Frame(self.stats_container, bg=color, padx=20, pady=15, width=200, height=80)
-                card.grid(row=i//2, column=i%2, padx=10, pady=10, sticky="ew")
+                card = Frame(self.stats_container, bg=color, padx=15, pady=12, width=180, height=70)
+                card.grid(row=i//2, column=i%2, padx=8, pady=8, sticky="ew")
                 card.pack_propagate(False)
                 
-                Label(card, text=label, font=FONTS['SMALL'], bg=color, fg=COLORS['WHITE']).pack()
-                Label(card, text=value, font=FONTS['HEADING'], bg=color, fg=COLORS['WHITE']).pack()
+                Label(card, text=label, font=('Arial', 9), bg=color, fg=COLORS['WHITE']).pack()
+                Label(card, text=value, font=('Arial', 12, 'bold'), bg=color, fg=COLORS['WHITE']).pack()
             
             # Make columns equal width
             self.stats_container.grid_columnconfigure(0, weight=1)
@@ -578,7 +556,7 @@ class ReportsFrame(Frame):
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.stats_container, text="❌ Error loading data: {}".format(e), 
+            Label(self.stats_container, text=f"❌ Error loading data: {e}", 
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def show_dentist_stats(self):
@@ -586,25 +564,24 @@ class ReportsFrame(Frame):
         self.clear_display()
         
         Label(self.display_frame, text="👨‍⚕️ Technician Statistics", 
-              font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['PRIMARY']).pack(pady=(0, 20))
+              font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], fg=COLORS['PRIMARY']).pack(pady=(0, 15))
         
         # Refresh button
         refresh_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
-        refresh_frame.pack(pady=(0, 15))
+        refresh_frame.pack(pady=(0, 10))
         
         ttk.Button(refresh_frame, text="🔄 Refresh Data", 
                   command=self.refresh_dentist_stats).pack()
         
         # Stats container
         self.dentist_stats_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
-        self.dentist_stats_frame.pack(pady=20, fill="both", expand=True)
+        self.dentist_stats_frame.pack(pady=15, fill="both", expand=True)
         
         # Load initial data
         self.refresh_dentist_stats()
 
     def refresh_dentist_stats(self):
         """Refresh technician statistics data"""
-        # Clear existing widgets
         for widget in self.dentist_stats_frame.winfo_children():
             widget.destroy()
         
@@ -628,43 +605,43 @@ class ReportsFrame(Frame):
             if results:
                 # Clean table
                 table_frame = Frame(self.dentist_stats_frame, bg=COLORS['WHITE'])
-                table_frame.pack(pady=20, fill="both", expand=True)
+                table_frame.pack(pady=15, fill="both", expand=True)
                 
                 headers = ["Technician", "Appointments", "Revenue", "Avg Price"]
                 for i, header in enumerate(headers):
                     Label(table_frame, text=header, font=FONTS['BODY'], 
-                         bg=COLORS['PRIMARY'], fg=COLORS['WHITE'], padx=15, pady=8).grid(row=0, column=i, sticky="ew")
+                         bg=COLORS['PRIMARY'], fg=COLORS['WHITE'], padx=12, pady=6).grid(row=0, column=i, sticky="ew")
                 
                 for row, (dentist, count, revenue, avg_price) in enumerate(results, 1):
                     bg_color = COLORS['LIGHT'] if row % 2 == 0 else COLORS['WHITE']
                     data = [
                         dentist or "Unknown", 
                         str(count), 
-                        "${:.2f}".format(revenue) if revenue else "$0.00", 
-                        "${:.2f}".format(avg_price) if avg_price else "$0.00"
+                        f"${revenue:.2f}" if revenue else "$0.00", 
+                        f"${avg_price:.2f}" if avg_price else "$0.00"
                     ]
                     for col, value in enumerate(data):
                         Label(table_frame, text=value, font=FONTS['SMALL'], 
-                             bg=bg_color, padx=15, pady=8).grid(row=row, column=col, sticky="ew")
+                             bg=bg_color, padx=12, pady=6).grid(row=row, column=col, sticky="ew")
                 
                 for i in range(len(headers)):
                     table_frame.grid_columnconfigure(i, weight=1)
             else:
                 Label(self.dentist_stats_frame, text="No technician data available", 
-                      font=FONTS['BODY'], bg=COLORS['WHITE'], fg=COLORS['SECONDARY']).pack(pady=20)
+                      font=FONTS['BODY'], bg=COLORS['WHITE'], fg=COLORS['SECONDARY']).pack(pady=15)
             
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.dentist_stats_frame, text="❌ Error loading data: {}".format(e), 
-                  fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack(pady=20)
+            Label(self.dentist_stats_frame, text=f"❌ Error loading data: {e}", 
+                  fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack(pady=15)
     
     def show_payment_status(self):
         """Show payment status report - CLEAN layout"""
         self.clear_display()
         
         Label(self.display_frame, text="💳 Payment Status Report", 
-              font=FONTS['TITLE'], bg=COLORS['WHITE'], fg=COLORS['DANGER']).pack(pady=(0, 20))
+              font=FONTS['SUBHEADING'], bg=COLORS['WHITE'], fg=COLORS['DANGER']).pack(pady=(0, 15))
         
         try:
             conn = sqlite3.connect(DATABASE_NAME)
@@ -681,40 +658,40 @@ class ReportsFrame(Frame):
             
             results = cursor.fetchall()
             
-            # Clean cards layout
+            # Clean cards layout - more compact
             cards_frame = Frame(self.display_frame, bg=COLORS['WHITE'])
-            cards_frame.pack(pady=20)
+            cards_frame.pack(pady=15)
             
             colors = {"Yes": COLORS['SUCCESS'], "No": COLORS['DANGER']}
             
             for i, (status, count, amount) in enumerate(results):
                 card_color = colors.get(status, COLORS['SECONDARY'])
                 
-                card = Frame(cards_frame, bg=card_color, padx=30, pady=20)
-                card.pack(side="left", padx=20, fill="y")
+                card = Frame(cards_frame, bg=card_color, padx=20, pady=15)
+                card.pack(side="left", padx=15, fill="y")
                 
                 status_text = "✅ PAID" if status == "Yes" else "❌ UNPAID"
-                Label(card, text=status_text, font=FONTS['SUBHEADING'], 
+                Label(card, text=status_text, font=FONTS['BODY'], 
                      bg=card_color, fg=COLORS['WHITE']).pack()
                 
-                Label(card, text="{} appointments".format(count), font=FONTS['BODY'], 
+                Label(card, text=f"{count} appointments", font=FONTS['SMALL'], 
                      bg=card_color, fg=COLORS['WHITE']).pack()
                      
-                Label(card, text="${:.2f}".format(amount), font=FONTS['HEADING'], 
+                Label(card, text=f"${amount:.2f}", font=FONTS['SUBHEADING'], 
                      bg=card_color, fg=COLORS['WHITE']).pack()
                 
                 # Action button
-                btn_text = "View {}".format('Paid' if status == 'Yes' else 'Unpaid')
+                btn_text = "View Paid" if status == 'Yes' else 'View Unpaid'
                 ttk.Button(card, text=btn_text, 
-                          command=lambda s=status: self.view_payment_appointments(s)).pack(pady=(10, 0))
+                          command=lambda s=status: self.view_payment_appointments(s)).pack(pady=(8, 0))
             
             conn.close()
             
         except sqlite3.Error as e:
-            Label(self.display_frame, text="❌ Error loading data: {}".format(e), 
+            Label(self.display_frame, text=f"❌ Error loading data: {e}", 
                   fg=COLORS['DANGER'], bg=COLORS['WHITE']).pack()
     
     def view_payment_appointments(self, payment_status):
         """View appointments filtered by payment status"""
-        self.controller.appointment_filter = "payment_{}".format(payment_status)
+        self.controller.appointment_filter = f"payment_{payment_status}"
         self.controller.show_frame("AppointmentsFrame")
