@@ -98,18 +98,18 @@ class EditAppointmentFrame(Frame):
     def _create_left_column_fields(self, parent, field_style):
         """Create left column form fields"""
         # Technician field - dropdown
-        Label(parent, text="Technician:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Technician* :", **field_style).pack(anchor="w", pady=(0, 3))
         self.dentist_combo = ttk.Combobox(parent, width=27, values=["Andreea", "Adela", "Stefan"], 
                                          state="readonly", font=FONTS['SMALL'])
         self.dentist_combo.pack(pady=(0, 10))
         
         # Patient field
-        Label(parent, text="Patient:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Patient* :", **field_style).pack(anchor="w", pady=(0, 3))
         self.patient_entry = ttk.Entry(parent, width=30, font=FONTS['SMALL'])
         self.patient_entry.pack(pady=(0, 10))
         
         # Date field with picker
-        Label(parent, text="Date:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Date* :", **field_style).pack(anchor="w", pady=(0, 3))
         date_input_frame = Frame(parent, bg=COLORS['WHITE'])
         date_input_frame.pack(anchor="w", pady=(0, 10))
         
@@ -118,7 +118,7 @@ class EditAppointmentFrame(Frame):
         ttk.Button(date_input_frame, text="📅", width=3, command=self.pick_date).pack(side="left")
         
         # Time field with picker
-        Label(parent, text="Time:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Time* :", **field_style).pack(anchor="w", pady=(0, 3))
         time_input_frame = Frame(parent, bg=COLORS['WHITE'])
         time_input_frame.pack(anchor="w", pady=(0, 10))
         
@@ -127,12 +127,12 @@ class EditAppointmentFrame(Frame):
         ttk.Button(time_input_frame, text="🕐", width=3, command=self.pick_time).pack(side="left")
         
         # Tip Lucrare
-        Label(parent, text="Tip Lucrare:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Tip Lucrare* :", **field_style).pack(anchor="w", pady=(0, 3))
         self.intervention_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.intervention_combo.pack(pady=(0, 10))
 
         # Colors
-        Label(parent, text="Culoare:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Culoare* :", **field_style).pack(anchor="w", pady=(0, 3))
         self.colors_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.colors_combo.pack(pady=(0, 10))
     
@@ -144,12 +144,12 @@ class EditAppointmentFrame(Frame):
         self.observations_entry.pack(pady=(0, 10))
         
         # Centre - dropdown
-        Label(parent, text="Centre:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Centre* :", **field_style).pack(anchor="w", pady=(0, 3))
         self.centre_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
         self.centre_combo.pack(pady=(0, 10))
         
         # Price
-        Label(parent, text="Price:", **field_style).pack(anchor="w", pady=(0, 3))
+        Label(parent, text="Price* :", **field_style).pack(anchor="w", pady=(0, 3))
         self.price_entry = ttk.Entry(parent, width=30, font=FONTS['SMALL'])
         self.price_entry.pack(pady=(0, 10))
         

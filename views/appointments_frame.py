@@ -1,5 +1,6 @@
 """
-Appointments frame for the Dental Clinic Management System
+Appointments frame for the Dental Clinic Management System - FIXED VERSION
+Fixed doctor and centre filtering issues
 """
 
 from tkinter import Frame, Label, Menu, messagebox, Toplevel, Text, simpledialog
@@ -328,7 +329,8 @@ class AppointmentsFrame(Frame):
             self.apply_all_filters()
     
     def apply_all_filters(self):
-        """Apply all active filters"""
+        """Apply all active filters - FIXED VERSION"""
+        
         # Get filter criteria
         search_term = self.search_entry.get().strip().lower()
         selected_dentist = self.dentist_filter_combo.get()
@@ -340,34 +342,40 @@ class AppointmentsFrame(Frame):
         # Start with appropriate appointments based on date filter
         if date_filter == "Today":
             filtered_appointments = Appointment.get_all("today")
-
         elif date_filter == "Following":
             filtered_appointments = Appointment.get_all("following")
-            
         elif date_filter == "Pick Date" and hasattr(self, 'selected_date') and self.selected_date:
             filtered_appointments = Appointment.get_all("date", self.selected_date)
         else:
             filtered_appointments = self.all_appointments.copy()
+        
         
         # Apply search filter
         if search_term:
             filtered_appointments = [apt for apt in filtered_appointments 
                                    if search_term in str(apt[4]).lower()]  # Patient name
         
+        
         # Apply technician filter
         if selected_dentist != "All":
             filtered_appointments = [apt for apt in filtered_appointments 
-                                   if len(apt) > 3 and apt[3] == selected_dentist]
+                                   if len(apt) > 3 and str(apt[3]) == selected_dentist]
         
-        # Apply referral doctor filter
+        
+        # Apply referral doctor filter - FIXED INDEX
         if selected_doctor != "All":
+            before_count = len(filtered_appointments)
             filtered_appointments = [apt for apt in filtered_appointments 
-                                   if len(apt) > 10 and str(apt[10]) == selected_doctor]
+                                   if len(apt) > 11 and str(apt[11]).strip() == selected_doctor]
+            
         
-        # Apply centre filter
+        # Apply centre filter - FIXED INDEX  
         if selected_centre != "All":
+            before_count = len(filtered_appointments)
             filtered_appointments = [apt for apt in filtered_appointments 
-                                   if len(apt) > 7 and str(apt[7]) == selected_centre]
+                                   if len(apt) > 8 and str(apt[8]).strip() == selected_centre]
+            
+        
         
         # Display filtered results
         self._display_appointments(filtered_appointments)
@@ -383,6 +391,7 @@ class AppointmentsFrame(Frame):
         
         # Get appointments from database
         self.all_appointments = Appointment.get_all(filter_type)
+        
         
         # Load all dropdown options - THIS IS THE KEY PART
         self.load_doctor_options()
@@ -416,10 +425,10 @@ class AppointmentsFrame(Frame):
             doctors = [row[0] for row in cursor.fetchall()]
             conn.close()
             
+            
             self.doctor_combo['values'] = ["All"] + doctors
             
         except Exception as e:
-            print(f"DEBUG: Error loading doctors: {e}")
             # Fallback to empty list
             self.doctor_combo['values'] = ["All"]
 
@@ -443,6 +452,7 @@ class AppointmentsFrame(Frame):
             
             centres = [row[0] for row in cursor.fetchall()]
             conn.close()
+            
             
             self.centre_combo['values'] = ["All"] + centres
             
@@ -500,7 +510,7 @@ class AppointmentsFrame(Frame):
                 final_color = procedure_color
             
             # Create display values with proper attendance column
-            display_values = list(appointment[:12])  # All columns including attendance
+            display_values = list(appointment[:13])  # All columns including attendance (0-12)
             
             item_id = self.tree.insert("", "end", values=display_values)
             
@@ -629,8 +639,6 @@ class AppointmentsFrame(Frame):
             self.detail_window.destroy()
             self.detail_window = None
     
-    def go_back(self):
-        """Navigate back based on user role and context"""
     def go_back(self):
         """Navigate back based on user role and context"""
         if hasattr(self.controller, 'current_user') and self.controller.current_user:

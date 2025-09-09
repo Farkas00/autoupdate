@@ -340,10 +340,11 @@ class ReportsFrame(Frame):
             first_last_month = now.replace(day=1) - timedelta(days=1)
             self.start_date = first_last_month.replace(day=1).strftime('%d-%m-%Y')
             self.end_date = first_last_month.strftime('%d-%m-%Y')
-            
+    
         elif period == "Last 3 Months":
-            self.end_date = now.strftime('%d-%m-%Y')
-            self.start_date = (now - timedelta(days=90)).strftime('%d-%m-%Y')
+            yesterday = now - timedelta(days=1)
+            self.end_date = yesterday.strftime('%d-%m-%Y')
+            self.start_date = (yesterday - timedelta(days=90)).strftime('%d-%m-%Y')
             
         elif period == "This Year":
             self.start_date = now.replace(month=1, day=1).strftime('%d-%m-%Y')

@@ -29,18 +29,7 @@ FONTS = {
 
 # Default medical procedures with colors
 DEFAULT_PROCEDURES = [
-    ("Curățare dentară", "#3498db"),
-    ("Plombă", "#e74c3c"),
-    ("Extracție", "#e67e22"),
-    ("Albire dentară", "#f1c40f"),
-    ("Canal radicular", "#9b59b6"),
-    ("Coroană dentară", "#1abc9c"),
-    ("Detartraj", "#2ecc71"),
-    ("Implant dentar", "#34495e"),
-    ("Proteză dentară", "#95a5a6"),
-    ("Tratament gingival", "#27ae60"),
-    ("Radiografie dentară", "#f39c12"),
-    ("Consultație", "#16a085")
+    
 ]
 
 # Time slots for appointments

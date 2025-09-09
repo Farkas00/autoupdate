@@ -3,19 +3,23 @@ Dashboard frame for the Dental Clinic Management System
 Modified version with integrated auto-update system
 """
 
+import sys
+import os
 from tkinter import Frame, Label, messagebox
 from datetime import datetime
 from models.appointment import Appointment
 from utils.constants import COLORS, FONTS
 import threading
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 # Import update manager
 try:
     from update_manager import UpdateManager, UpdateDialog
     UPDATES_AVAILABLE = True
-except ImportError:
+except ImportError as e:
     UPDATES_AVAILABLE = False
-    print("Update system not available - update_manager.py not found")
+    print(f"Update system not available - {e}")
 
 
 class DashboardFrame(Frame):

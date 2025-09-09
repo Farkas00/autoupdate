@@ -1,2 +1,1 @@
-dental_clinic_backup_20250901_142315.db|/Users/vladlazarescu/Projects/backup/dental_clinic_backup_20250901_142315.db|2025-09-01 14:23:15|60.0 KB|Local
-dental_clinic_backup_20250902_114713.db|/Users/vladlazarescu/Projects/backup/dental_clinic_backup_20250902_114713.db|2025-09-02 11:47:13|60.0 KB|Local
+dental_clinic_backup_20250909_115345.db|/Users/vladlazarescu/Projects/backup/dental_clinic_backup_20250909_115345.db|2025-09-09 11:53:45|60.0 KB|Local
