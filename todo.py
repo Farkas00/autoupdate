@@ -1,11 +1,13 @@
-#TODO $$$$ Farkas $$$$ 
-# sa dai un pull, dupa python build.py sa vezi daca poti sa instalezi/rulezi applicatia la tine pe WINDOWS 
-# (stergi asta dupa ce ai facut si ne zici cum/daca merge)
+
 
 #TODO FINAL STEIGI
- 
-#TODO de testat toata aplicatia - se intereseaza Alex de testare automata
-#TODO curatare baza de date
+
+#TODO rubrica noua la appointments cu nr de elemente (la add si new appointments)
+#TODO sa poata adauga mai multe tip lucrare per pacient 
+#TODO mai multe culori
+#TODO scoatem asterixul la add_appointment(fara validare)
+
+#TODO trecut totul in ROMANA
 
 #TODO ? ne documentam despre backup pe drive/ hard-drive extern - facut intern, trebuie verificat si poate cryptat ?
 #TODO de sters fisierul .py care creeaza codurile de resetare parola
