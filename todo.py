@@ -1,3 +1,5 @@
+#TODO de verificat daca tine minte backup-ul(ce se intampla cu fisierele txt)
+#TODO de testat updateul(DACA SI CUM FUNCTIONEAZA)
 
 
 #TODO FINAL STEIGI
