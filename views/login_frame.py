@@ -29,7 +29,7 @@ class LoginFrame(Frame):
         label_style = {"font": FONTS['BODY'], "bg": COLORS['LIGHT'], "fg": "#34495e"}
         
         # Title with dental icon
-        Label(login_container, text="🦷 Dental Clinic", **title_style).pack(pady=(0, 30))
+        Label(login_container, text="🦷 Cabinet de libera practica,\n de tehnica dentară\n Pascaru Ștefan", **title_style).pack(pady=(0, 30))
         
         # Username field
         Label(login_container, text="Username:", **label_style).pack(anchor="w", pady=(0, 5))
