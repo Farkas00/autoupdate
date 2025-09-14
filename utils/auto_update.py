@@ -17,7 +17,7 @@ class AutoUpdater:
     def __init__(self, current_version="1.0.0", update_server_url=None):
         self.current_version = current_version
         self.update_server_url = update_server_url or "https://your-update-server.com"
-        self.github_repo = "your-username/dental-clinic"  # Change this to your GitHub repo
+        self.github_repo = "Farkas00/autoupdate"  # Change this to your GitHub repo
         self.version_file = "version.json"
         
     def get_current_version(self):

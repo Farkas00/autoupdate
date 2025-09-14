@@ -299,7 +299,7 @@ class AddAppointmentFrame(Frame):
         # Create appointment
         if Appointment.create(date, time, dentist, patient, interventions, color,
                             observations, centre, price, paid, referral_doctor, attendance, nr_elements):
-            self.message_label.config(text="✅ Appointment saved successfully!", fg=COLORS['SUCCESS'])
+            self.message_label.config(text="✅ Sex!", fg=COLORS['SUCCESS'])
             self.clear_form()
         else:
             self.message_label.config(text="❌ Failed to save appointment", fg=COLORS['DANGER'])
