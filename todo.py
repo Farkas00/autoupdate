@@ -4,9 +4,6 @@
 
 #TODO FINAL STEIGI
 
-#TODO rubrica noua la appointments cu nr de elemente (la add si new appointments)
-#TODO sa poata adauga mai multe tip lucrare per pacient
-#TODO mai multe culori
 
 #TODO trecut totul in ROMANA
 

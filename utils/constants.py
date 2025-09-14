@@ -37,8 +37,36 @@ TIME_SLOTS = [f"{hour:02d}:{minute}"
               for hour in range(8, 19) 
               for minute in ["00", "15", "30", "45"]]
 
-# Color options for procedures
+# Extended color options for procedures - 30 vibrant colors
 PROCEDURE_COLORS = [
-    "#3498db", "#e74c3c", "#2ecc71", "#f39c12", "#9b59b6",
-    "#1abc9c", "#E7FC5D", "#e67e22", "#95a5a6", "#f1c40f"
+    "#3498db",  # Blue
+    "#e74c3c",  # Red
+    "#2ecc71",  # Green
+    "#f39c12",  # Orange
+    "#9b59b6",  # Purple
+    "#1abc9c",  # Turquoise
+    "#E7FC5D",  # Light Yellow
+    "#e67e22",  # Dark Orange
+    "#95a5a6",  # Gray
+    "#f1c40f",  # Yellow
+    "#FF69B4",  # Hot Pink
+    "#00CED1",  # Dark Turquoise
+    "#FFB6C1",  # Light Pink
+    "#98FB98",  # Pale Green
+    "#DDA0DD",  # Plum
+    "#F0E68C",  # Khaki
+    "#FF7F50",  # Coral
+    "#87CEEB",  # Sky Blue
+    "#DEB887",  # Burlywood
+    "#F5DEB3",  # Wheat
+    "#FFE4E1",  # Misty Rose
+    "#E0FFFF",  # Light Cyan
+    "#FAFAD2",  # Light Goldenrod
+    "#D3D3D3",  # Light Gray
+    "#FFA07A",  # Light Salmon
+    "#20B2AA",  # Light Sea Green
+    "#87CEFA",  # Light Sky Blue
+    "#FFFF99",  # Light Yellow
+    "#FFB347",  # Peach
+    "#B19CD9"   # Light Purple
 ]

@@ -6,6 +6,7 @@ from tkinter import Frame, Label, Canvas, END
 from tkinter import ttk
 from components.date_picker import DatePickerDialog
 from components.time_picker import TimePickerDialog
+from components.procedure_picker import ProcedurePickerDialog
 from models.appointment import Appointment
 from models.procedure import MedicalProcedure
 from models.color import Color
@@ -19,6 +20,9 @@ class AddAppointmentFrame(Frame):
     def __init__(self, parent, controller):
         Frame.__init__(self, parent, bg=COLORS['LIGHT'])
         self.controller = controller
+        
+        # Store selected procedures
+        self.selected_procedures = []
         
         self._setup_ui()
     
@@ -127,12 +131,22 @@ class AddAppointmentFrame(Frame):
         
         self.time_entry = ttk.Entry(time_input_frame, width=20, font=FONTS['SMALL'])
         self.time_entry.pack(side="left", padx=(0, 5))
-        ttk.Button(time_input_frame, text="🕐", width=3, command=self.pick_time).pack(side="left")
+        ttk.Button(time_input_frame, text="🕓", width=3, command=self.pick_time).pack(side="left")
         
-        # Tip Lucrare
+        # Tip Lucrare - NEW: Multiple selection with popup
         Label(parent, text="Tip Lucrare:", **field_style).pack(anchor="w", pady=(0, 3))
-        self.intervention_combo = ttk.Combobox(parent, width=27, state="readonly", font=FONTS['SMALL'])
-        self.intervention_combo.pack(pady=(0, 10))
+        procedure_input_frame = Frame(parent, bg=COLORS['WHITE'])
+        procedure_input_frame.pack(anchor="w", pady=(0, 10))
+        
+        self.procedures_display = ttk.Entry(procedure_input_frame, width=20, font=FONTS['SMALL'], state="readonly")
+        self.procedures_display.pack(side="left", padx=(0, 5))
+        ttk.Button(procedure_input_frame, text="🦷", width=3, command=self.pick_procedures).pack(side="left")
+        
+        # Nr Elemente - NEW field
+        Label(parent, text="Nr Elemente:", **field_style).pack(anchor="w", pady=(0, 3))
+        self.elements_entry = ttk.Entry(parent, width=30, font=FONTS['SMALL'])
+        self.elements_entry.insert(0, "1")  # Default value
+        self.elements_entry.pack(pady=(0, 10))
 
         # Colors
         Label(parent, text="Culoare:", **field_style).pack(anchor="w", pady=(0, 3))
@@ -195,10 +209,33 @@ class AddAppointmentFrame(Frame):
             self.time_entry.delete(0, END)
             self.time_entry.insert(0, picker.result)
     
+    def pick_procedures(self):
+        """Open procedure picker dialog for multiple selection"""
+        picker = ProcedurePickerDialog(self, self.selected_procedures)
+        self.wait_window(picker.dialog)
+        if picker.result is not None:  # Check for None to distinguish from empty list
+            self.selected_procedures = picker.result
+            self.update_procedures_display()
+    
+    def update_procedures_display(self):
+        """Update the procedures display field"""
+        self.procedures_display.config(state="normal")
+        self.procedures_display.delete(0, END)
+        
+        if self.selected_procedures:
+            display_text = ", ".join(self.selected_procedures)
+            if len(display_text) > 25:  # Truncate if too long
+                display_text = display_text[:22] + "..."
+            self.procedures_display.insert(0, display_text)
+        else:
+            self.procedures_display.insert(0, "No procedures selected")
+        
+        self.procedures_display.config(state="readonly")
+    
     def load_medical_procedures(self):
         """Load tip lucrare from database"""
-        procedures = MedicalProcedure.get_names()
-        self.intervention_combo['values'] = procedures
+        # No longer needed as we use popup selection
+        pass
     
     def load_colors(self):
         colors = Color.get_names()
@@ -221,19 +258,22 @@ class AddAppointmentFrame(Frame):
         patient = self.patient_entry.get().strip()
         date = self.date_entry.get().strip()
         time = self.time_entry.get().strip()
-        intervention = self.intervention_combo.get()
+        # NEW: Get selected procedures as string
+        interventions = ", ".join(self.selected_procedures) if self.selected_procedures else ""
         color = self.colors_combo.get()
         observations = self.observations_entry.get().strip()
         centre = self.centre_combo.get()
         price = self.price_entry.get().strip()
         paid = self.paid_combo.get()
         referral_doctor = self.referral_doctor_combo.get()
+        # NEW: Get nr elements
+        nr_elements = self.elements_entry.get().strip()
         attendance = "pending"  # Default attendance for new appointments
         
         # Validate required fields
-        #if not all([dentist, patient, date, time, intervention, price, centre, color]):
-        #    self.message_label.config(text="Please fill in all required fields", fg=COLORS['DANGER'])
-        #   return
+        if not all([dentist, patient, date, time]) or not self.selected_procedures:
+            self.message_label.config(text="Please fill in all required fields and select at least one procedure", fg=COLORS['DANGER'])
+            return
         
         # Validate price is numeric
         try:
@@ -243,9 +283,22 @@ class AddAppointmentFrame(Frame):
             self.message_label.config(text="Price must be a number", fg=COLORS['DANGER'])
             return
         
+        # Validate nr_elements is numeric
+        try:
+            if nr_elements:
+                int(nr_elements)
+        except ValueError:
+            self.message_label.config(text="Nr Elemente must be a number", fg=COLORS['DANGER'])
+            return
+        
+        # Get first procedure color for line coloring
+        first_procedure_color = "#3498db"  # Default
+        if self.selected_procedures:
+            first_procedure_color = MedicalProcedure.get_color(self.selected_procedures[0])
+        
         # Create appointment
-        if Appointment.create(date, time, dentist, patient, intervention, color,
-                            observations, centre, price, paid, referral_doctor, attendance):
+        if Appointment.create(date, time, dentist, patient, interventions, color,
+                            observations, centre, price, paid, referral_doctor, attendance, nr_elements):
             self.message_label.config(text="✅ Appointment saved successfully!", fg=COLORS['SUCCESS'])
             self.clear_form()
         else:
@@ -261,13 +314,20 @@ class AddAppointmentFrame(Frame):
         self.patient_entry.delete(0, END)
         self.date_entry.delete(0, END)
         self.time_entry.delete(0, END)
-        self.intervention_combo.set("")
+        
+        # Clear selected procedures
+        self.selected_procedures = []
+        self.update_procedures_display()
+        
         self.colors_combo.set("")
         self.observations_entry.delete(0, END)
         self.centre_combo.set("")
         self.price_entry.delete(0, END)
         self.paid_combo.set("No")
         self.referral_doctor_combo.set("")
+        # Clear nr elements but keep default value
+        self.elements_entry.delete(0, END)
+        self.elements_entry.insert(0, "1")
     
     def clear_messages(self):
         """Clear message when switching frames"""

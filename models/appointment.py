@@ -11,7 +11,7 @@ class Appointment:
     def __init__(self, appointment_id=None, date=None, time=None, dentist=None,
                  patient=None, intervention=None, observations=None, centre=None,
                  price=None, paid=None, procedure_color=None, referral_doctor=None,
-                 attendance=None):
+                 attendance=None, nr_elements=None):
         self.id = appointment_id
         self.date = date
         self.time = time
@@ -25,6 +25,7 @@ class Appointment:
         self.procedure_color = procedure_color
         self.referral_doctor = referral_doctor
         self.attendance = attendance
+        self.nr_elements = nr_elements
     
     @staticmethod
     def get_all(filter_type="all", filter_value=None):
@@ -37,18 +38,19 @@ class Appointment:
             filter_value (str): Value to filter by
             
         Returns:
-            list: List of appointment tuples with referral doctor names
+            list: List of appointment tuples with referral doctor names and nr_elements
         """
         try:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
             # Base query that joins with doctors table to get actual doctor names
+            # Added nr_elements to the select query
             base_query = """
                 SELECT a.id, a.date, a.time, a.dentist, a.patient, a.intervention, a.color,
                        a.observations, a.centre, a.price, a.paid, 
                        COALESCE(d.name, a.referral_doctor, '') as referral_doctor_name,
-                       a.attendance
+                       a.attendance, COALESCE(a.nr_elements, 1) as nr_elements
                 FROM appointments a
                 LEFT JOIN doctors d ON a.referral_doctor = d.name
             """
@@ -132,7 +134,7 @@ class Appointment:
     
     @staticmethod
     def create(date, time, dentist, patient, intervention, color, observations="",
-               centre="", price="0", paid="No", referral_doctor="", attendance="pending"):
+               centre="", price="0", paid="No", referral_doctor="", attendance="pending", nr_elements="1"):
         """
         Create a new appointment
         
@@ -143,19 +145,20 @@ class Appointment:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            # Get tip lucrare color
-            cursor.execute("SELECT color FROM medical_procedures WHERE name = ?", (intervention,))
+            # Get first procedure's color for line coloring
+            first_procedure = intervention.split(',')[0].strip() if intervention else ""
+            cursor.execute("SELECT color FROM medical_procedures WHERE name = ?", (first_procedure,))
             color_result = cursor.fetchone()
             procedure_color = color_result[0] if color_result else '#3498db'
             
-            # Insert appointment
+            # Insert appointment with nr_elements
             cursor.execute("""
                 INSERT INTO appointments (date, time, dentist, patient, intervention, color,
                                         observations, centre, price, paid, procedure_color, 
-                                        referral_doctor, attendance)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        referral_doctor, attendance, nr_elements)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (date, time, dentist, patient, intervention, color, observations,
-                  centre, price or 0, paid, procedure_color, referral_doctor, attendance))
+                  centre, price or 0, paid, procedure_color, referral_doctor, attendance, nr_elements or 1))
             
             # Add patient if not exists
             cursor.execute("SELECT COUNT(*) FROM patients WHERE name = ?", (patient,))
@@ -173,7 +176,7 @@ class Appointment:
     @staticmethod
     def update(appointment_id, date, time, dentist, patient, intervention, color,
                observations="", centre="", price="0", paid="No", referral_doctor="", 
-               attendance="pending"):
+               attendance="pending", nr_elements="1"):
         """
         Update an existing appointment
         
@@ -184,20 +187,21 @@ class Appointment:
             conn = sqlite3.connect(DATABASE_NAME)
             cursor = conn.cursor()
             
-            # Get tip lucrare color
-            cursor.execute("SELECT color FROM medical_procedures WHERE name = ?", (intervention,))
+            # Get first procedure's color for line coloring
+            first_procedure = intervention.split(',')[0].strip() if intervention else ""
+            cursor.execute("SELECT color FROM medical_procedures WHERE name = ?", (first_procedure,))
             color_result = cursor.fetchone()
             procedure_color = color_result[0] if color_result else '#3498db'
             
-            # Update appointment
+            # Update appointment with nr_elements
             cursor.execute("""
                 UPDATE appointments SET date=?, time=?, dentist=?, patient=?, intervention=?, color=?,
                 observations=?, centre=?, price=?, paid=?, procedure_color=?, 
-                referral_doctor=?, attendance=?
+                referral_doctor=?, attendance=?, nr_elements=?
                 WHERE id=?
             """, (date, time, dentist, patient, intervention, color, observations,
                   centre, price or 0, paid, procedure_color, referral_doctor, 
-                  attendance, appointment_id))
+                  attendance, nr_elements or 1, appointment_id))
             
             conn.commit()
             conn.close()

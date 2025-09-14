@@ -1,6 +1,6 @@
 """
-Appointments frame for the Dental Clinic Management System - FIXED VERSION
-Fixed doctor and centre filtering issues
+Appointments frame for the Dental Clinic Management System - UPDATED VERSION
+Added Nr Elemente column and multiple procedure support
 """
 
 from tkinter import Frame, Label, Menu, messagebox, Toplevel, Text, simpledialog
@@ -129,11 +129,12 @@ class AppointmentsFrame(Frame):
                        fieldbackground=COLORS['WHITE'], font=FONTS['SMALL'], rowheight=25)
         style.configure("Modern.Treeview.Heading", font=FONTS['BODY'])
         
-        columns = ("ID", "Date", "Time", "Technician", "Patient", "Tip Lucrare", "Culoare", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance")
+        # UPDATED: Added Nr Elemente column
+        columns = ("ID", "Date", "Time", "Technician", "Patient", "Tip Lucrare", "Culoare", "Observations", "Centre", "Price", "Paid", "Referral Doctor", "Attendance", "Nr Elemente")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", 
                                 height=15, style="Modern.Treeview")
         
-        # Define column headings and widths
+        # Define column headings and widths - UPDATED with Nr Elemente
         column_config = {
             "ID": ("ID", 50),
             "Date": ("Date", 100),
@@ -147,7 +148,8 @@ class AppointmentsFrame(Frame):
             "Price": ("Price", 80),
             "Paid": ("Paid", 60),
             "Referral Doctor": ("Ref. Doctor", 120),
-            "Attendance": ("Attendance", 90)
+            "Attendance": ("Attendance", 90),
+            "Nr Elemente": ("Nr Elem.", 80)  # NEW COLUMN
         }
         
         for col_id, (heading, width) in column_config.items():
@@ -223,11 +225,11 @@ class AppointmentsFrame(Frame):
                     break
             items_with_data.append((values, original_data))
         
-        # Column index mapping
+        # Column index mapping - UPDATED with Nr Elemente
         col_indices = {
             "ID": 0, "Date": 1, "Time": 2, "Technician": 3, "Patient": 4,
             "Tip Lucrare": 5, "Culoare": 6, "Observations": 7, "Centre": 8, "Price": 9,
-            "Paid": 10, "Referral Doctor": 11, "Attendance": 12
+            "Paid": 10, "Referral Doctor": 11, "Attendance": 12, "Nr Elemente": 13
         }
         
         col_index = col_indices.get(col, 0)
@@ -240,9 +242,9 @@ class AppointmentsFrame(Frame):
             elif col == "Time":
                 # Special handling for time sorting
                 items_with_data.sort(key=lambda x: datetime.strptime(x[0][col_index], "%H:%M") if x[0][col_index] else datetime.min, reverse=self.sort_reverse)
-            elif col == "ID":
-                # Numeric sorting for ID
-                items_with_data.sort(key=lambda x: int(x[0][col_index]) if x[0][col_index].isdigit() else 0, reverse=self.sort_reverse)
+            elif col in ["ID", "Nr Elemente"]:
+                # Numeric sorting for ID and Nr Elemente
+                items_with_data.sort(key=lambda x: int(x[0][col_index]) if x[0][col_index] and str(x[0][col_index]).isdigit() else 0, reverse=self.sort_reverse)
             elif col == "Price":
                 # Numeric sorting for Price
                 items_with_data.sort(key=lambda x: float(x[0][col_index]) if x[0][col_index] and x[0][col_index].replace('.', '').isdigit() else 0, reverse=self.sort_reverse)
@@ -265,12 +267,14 @@ class AppointmentsFrame(Frame):
         # Insert data into treeview with BRIGHT color coding
         for display_values, original_data in items_with_data:
             if original_data:
-                # Get tip lucrare color from original data
+                # Get first tip lucrare color from original data for multiple procedures
                 procedure_name = original_data[5] if len(original_data) > 5 else ""
-                procedure_color = MedicalProcedure.get_color(procedure_name)
+                # If multiple procedures, get first one's color
+                first_procedure = procedure_name.split(',')[0].strip() if procedure_name else ""
+                procedure_color = MedicalProcedure.get_color(first_procedure)
                 
                 # Get attendance status from original data
-                attendance = original_data[11] if len(original_data) > 11 else "pending"
+                attendance = original_data[12] if len(original_data) > 12 else "pending"
                 
                 # Color code based on attendance status - USING BRIGHT COLORS
                 if attendance == "present":
@@ -493,12 +497,14 @@ class AppointmentsFrame(Frame):
         
         # Insert data into treeview with BRIGHT color coding
         for appointment in appointments:
-            # Get tip lucrare color
+            # Get first tip lucrare color for multiple procedures
             procedure_name = appointment[5] if len(appointment) > 5 else ""
-            procedure_color = MedicalProcedure.get_color(procedure_name)
+            # If multiple procedures, get first one's color
+            first_procedure = procedure_name.split(',')[0].strip() if procedure_name else ""
+            procedure_color = MedicalProcedure.get_color(first_procedure)
             
             # Get attendance status
-            attendance = appointment[11] if len(appointment) > 11 else "pending"
+            attendance = appointment[12] if len(appointment) > 12 else "pending"
             
             # Color code based on attendance status - USING BRIGHT COLORS
             if attendance == "present":
@@ -509,8 +515,8 @@ class AppointmentsFrame(Frame):
                 # If pending, use the ACTUAL tip lucrare color (bright!)
                 final_color = procedure_color
             
-            # Create display values with proper attendance column
-            display_values = list(appointment[:13])  # All columns including attendance (0-12)
+            # Create display values with proper attendance column AND nr_elements
+            display_values = list(appointment[:14])  # All columns including nr_elements (0-13)
             
             item_id = self.tree.insert("", "end", values=display_values)
             
@@ -565,7 +571,7 @@ class AppointmentsFrame(Frame):
         info_frame.grid_columnconfigure(0, weight=1)
         info_frame.grid_columnconfigure(1, weight=1)
     
-        # Prepare all fields - including attendance
+        # Prepare all fields - including attendance and nr_elements
         all_fields = [
             ("ID:", values[0] if len(values) > 0 else ""),
             ("Date:", values[1] if len(values) > 1 else ""),
@@ -573,12 +579,13 @@ class AppointmentsFrame(Frame):
             ("Technician:", values[3] if len(values) > 3 else ""),
             ("Patient:", values[4] if len(values) > 4 else ""),
             ("Tip Lucrare:", values[5] if len(values) > 5 else ""),
-            ("Culoare", values[6] if len(values) >6 else ""),
+            ("Culoare:", values[6] if len(values) > 6 else ""),
             ("Centre:", values[8] if len(values) > 8 else ""),
             ("Price:", values[9] if len(values) > 9 else ""),
             ("Paid:", values[10] if len(values) > 10 else ""),
             ("Referral Doctor:", values[11] if len(values) > 11 else ""),
-            ("Attendance:", values[12] if len(values) > 12 else "pending")
+            ("Attendance:", values[12] if len(values) > 12 else "pending"),
+            ("Nr Elemente:", values[13] if len(values) > 13 else "1")  # NEW FIELD
         ]
     
         # Create two columns of fields
@@ -669,7 +676,7 @@ class AppointmentsFrame(Frame):
         item = selection[0]
         values = self.tree.item(item, 'values')
         
-        # Store appointment data for editing - including attendance
+        # Store appointment data for editing - including attendance and nr_elements
         self.controller.edit_appointment_data = {
             'id': values[0] if len(values) > 0 else "",
             'date': values[1] if len(values) > 1 else "",
@@ -683,7 +690,8 @@ class AppointmentsFrame(Frame):
             'price': values[9] if len(values) > 9 else "",
             'paid': values[10] if len(values) > 10 else "",
             'referral_doctor': values[11] if len(values) > 11 else "",
-            'attendance': values[12] if len(values) > 12 else "pending"
+            'attendance': values[12] if len(values) > 12 else "pending",
+            'nr_elements': values[13] if len(values) > 13 else "1"  # NEW FIELD
         }
         
         self.controller.show_frame("EditAppointmentFrame")

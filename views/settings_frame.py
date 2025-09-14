@@ -2,7 +2,7 @@
 Settings frame for the Dental Clinic Management System
 """
 
-from tkinter import Frame, Label, LabelFrame, StringVar, messagebox, END
+from tkinter import Frame, Label, LabelFrame, StringVar, messagebox, END, Canvas
 from tkinter import ttk
 from models.procedure import MedicalProcedure
 from models.color import Color
@@ -19,16 +19,33 @@ class SettingsFrame(Frame):
         self._setup_ui()
     
     def _setup_ui(self):
-        """Setup the user interface"""
+        """Setup the user interface with scrollable content"""
         # Main container
         main_container = Frame(self, bg=COLORS['LIGHT'])
         main_container.pack(fill="both", expand=True, padx=20, pady=20)
         
-        # Header
+        # Header (fixed at top)
         self._create_header(main_container)
         
-        # Settings content
-        settings_container = Frame(main_container, bg=COLORS['WHITE'], padx=30, pady=30, relief="solid", bd=1)
+        # Create scrollable frame for settings content
+        canvas = Canvas(main_container, bg=COLORS['LIGHT'])
+        scrollbar = ttk.Scrollbar(main_container, orient="vertical", command=canvas.yview)
+        scrollable_frame = Frame(canvas, bg=COLORS['LIGHT'])
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Pack canvas and scrollbar
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Settings content in scrollable frame
+        settings_container = Frame(scrollable_frame, bg=COLORS['WHITE'], padx=30, pady=30, relief="solid", bd=1)
         settings_container.pack(fill="both", expand=True)
         
         # Create notebook for tabs
@@ -59,6 +76,12 @@ class SettingsFrame(Frame):
         self.message_label = Label(settings_container, text="", fg=COLORS['SUCCESS'], 
                                   bg=COLORS['WHITE'], font=FONTS['BODY'])
         self.message_label.pack(pady=10)
+        
+        # Bind mousewheel to canvas for scrolling
+        def on_mousewheel(event):
+            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        
+        canvas.bind_all("<MouseWheel>", on_mousewheel)
         
         # Initialize
         self.load_procedures()
@@ -168,19 +191,71 @@ class SettingsFrame(Frame):
         add_frame.pack(fill="x", pady=(0, 20))
         
         Label(add_frame, text="Add New Color:", font=FONTS['BODY'], 
-              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 5))
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 15))
         
-        input_frame = Frame(add_frame, bg=COLORS['WHITE'])
-        input_frame.pack(fill="x")
+        # Centered input frame
+        input_container = Frame(add_frame, bg=COLORS['WHITE'])
+        input_container.pack()
+        
+        input_frame = Frame(input_container, bg=COLORS['WHITE'])
+        input_frame.pack()
         
         # Color name input
-        Label(input_frame, text="Color Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 5))
-        self.color_entry = ttk.Entry(input_frame, width=25, font=FONTS['SMALL'])
+        Label(input_frame, text="Color Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 10))
+        self.color_entry = ttk.Entry(input_frame, width=30, font=FONTS['SMALL'])
         self.color_entry.pack(side="left", padx=(0, 20))
         
         # Add button
-        ttk.Button(input_frame, text="➕ Add Color", 
-                  command=self.add_color).pack(side="left", padx=10)
+        ttk.Button(input_frame, text="+ Add Color", 
+                  command=self.add_color).pack(side="left")
+    
+    def _create_add_doctor_frame(self, parent):
+        """Create add new doctor form"""
+        add_frame = Frame(parent, bg=COLORS['WHITE'])
+        add_frame.pack(fill="x", pady=(0, 20))
+        
+        Label(add_frame, text="Add New Referral Doctor:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 15))
+        
+        # Centered input frame
+        input_container = Frame(add_frame, bg=COLORS['WHITE'])
+        input_container.pack()
+        
+        input_frame = Frame(input_container, bg=COLORS['WHITE'])
+        input_frame.pack()
+        
+        # Doctor name input
+        Label(input_frame, text="Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 10))
+        self.doctor_entry = ttk.Entry(input_frame, width=35, font=FONTS['SMALL'])
+        self.doctor_entry.pack(side="left", padx=(0, 20))
+        
+        # Add button
+        ttk.Button(input_frame, text="+ Add Doctor", 
+                  command=self.add_doctor).pack(side="left")
+    
+    def _create_add_centre_frame(self, parent):
+        """Create add new centre form"""
+        add_frame = Frame(parent, bg=COLORS['WHITE'])
+        add_frame.pack(fill="x", pady=(0, 20))
+        
+        Label(add_frame, text="Add New Medical Centre:", font=FONTS['BODY'], 
+              bg=COLORS['WHITE']).pack(anchor="w", pady=(0, 15))
+        
+        # Centered input frame
+        input_container = Frame(add_frame, bg=COLORS['WHITE'])
+        input_container.pack()
+        
+        input_frame = Frame(input_container, bg=COLORS['WHITE'])
+        input_frame.pack()
+        
+        # Centre name input
+        Label(input_frame, text="Name:", font=FONTS['SMALL'], bg=COLORS['WHITE']).pack(side="left", padx=(0, 10))
+        self.centre_entry = ttk.Entry(input_frame, width=35, font=FONTS['SMALL'])
+        self.centre_entry.pack(side="left", padx=(0, 20))
+        
+        # Add button
+        ttk.Button(input_frame, text="+ Add Centre", 
+                  command=self.add_centre).pack(side="left")
     
     def _create_colors_list(self, parent):
         """Create current colors list"""
@@ -196,7 +271,7 @@ class SettingsFrame(Frame):
         
         columns = ("Color Name",)
         self.colors_tree = ttk.Treeview(colors_table_frame, columns=columns, show="headings", 
-                                       height=8, style="Modern.Treeview")
+                                       height=6, style="Modern.Treeview")  # Reduced height
         
         self.colors_tree.heading("Color Name", text="Color Name")
         self.colors_tree.column("Color Name", width=200)
@@ -225,7 +300,7 @@ class SettingsFrame(Frame):
         
         columns = ("Name", "Color")
         self.procedures_tree = ttk.Treeview(procedures_table_frame, columns=columns, show="headings", 
-                                           height=8, style="Modern.Treeview")
+                                           height=6, style="Modern.Treeview")  # Reduced height
         
         self.procedures_tree.heading("Name", text="Tip Lucrare Name")
         self.procedures_tree.heading("Color", text="Color")
@@ -288,7 +363,7 @@ class SettingsFrame(Frame):
         
         columns = ("Name",)
         self.doctors_tree = ttk.Treeview(doctors_table_frame, columns=columns, show="headings", 
-                                        height=8, style="Modern.Treeview")
+                                        height=6, style="Modern.Treeview")  # Reduced height
         
         self.doctors_tree.heading("Name", text="Doctor Name")
         self.doctors_tree.column("Name", width=300)
@@ -349,7 +424,7 @@ class SettingsFrame(Frame):
         
         columns = ("Name",)
         self.centres_tree = ttk.Treeview(centres_table_frame, columns=columns, show="headings", 
-                                        height=8, style="Modern.Treeview")
+                                        height=6, style="Modern.Treeview")  # Reduced height
         
         self.centres_tree.heading("Name", text="Centre Name")
         self.centres_tree.column("Name", width=300)

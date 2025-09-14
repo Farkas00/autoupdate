@@ -104,7 +104,7 @@
  [],
  False,
  False,
- 1757363485,
+ 1757888951,
  [('run.exe',
    'C:\\Users\\fandr\\OneDrive\\Desktop\\Dental-Clinique\\dental_env\\lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\run.exe',
    'EXECUTABLE')],
